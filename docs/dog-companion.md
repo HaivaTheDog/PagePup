@@ -88,11 +88,15 @@ Upkeep ≈ 16 biscuits/day.
   (`src/activities/reader/TwoSlotFile.h`), debounced: on reader exit, sleep, and care
   actions — never per page turn.
 - `/.crosspoint/dog_cemetery.bin`, `/.crosspoint/dog_retired.bin` — append-only records.
-- Document layouts in `docs/file-formats.md` once implemented.
+- Layouts are documented in `docs/file-formats.md` (Dog companion files).
 
 ## 9. Art
 
-- Placeholders now; real sprites later via `scripts/png_to_dog_sprites.py`.
+- Placeholders now: `scripts/dog_art/make_placeholder_sprites.py` draws PNGs into
+  `assets/dog/`, and `scripts/png_to_dog_sprites.py` turns them into
+  `src/dog/DogSprites.{h,cpp}`. Replace the PNGs (same sizes) and rerun the converter.
+- Six dogs (2 breeds x 3 stages), 64x64, one pose each; mood is a badge in the corner.
+  Toys and wearables are overlays; comfort items are 96x64 scene layers behind the dog.
 - 1-bit sprites with a **separate mask plane** so overlays can paint white over a dark
   dog. Per breed × stage anchor points for wearables. `static const` tables (flash).
 
@@ -105,7 +109,7 @@ Upkeep ≈ 16 biscuits/day.
 | Forward page turn (XTC) | `src/activities/reader/XtcReaderActivity.cpp:528` |
 | Book completed (EPUB) | `EpubReaderActivity::setBookCompleted` — `EpubReaderActivity.cpp:6222` |
 | Book completed (XTC) | `XtcReaderActivity::setBookCompleted` — `XtcReaderActivity.cpp:820` |
-| Book completed (TXT) | no setter found — to be located/added |
+| Book completed (TXT) | none: TXT books earn biscuits but no loot |
 | Stats-screen completion edit | `src/activities/reader/BookStatsActivity.cpp:169` |
 | Home theme | `src/components/themes/lyra/LyraTheme.cpp` |
 | Settings | `src/CrossPointSettings.h`, `src/SettingsList.cpp` |
@@ -118,3 +122,13 @@ Upkeep ≈ 16 biscuits/day.
 4. Dog Care / Adopt / Cemetery / Good Dogs activities with placeholder sprites.
 5. Lyra Home card.
 6. Sprite converter script.
+
+## 12. Rule details settled during implementation
+
+- Feed is refused above 90 hunger; Play above 90 happiness or at 5 hunger or less;
+  Treat only when both stats are above 90.
+- If the backpack is full, a newer found item replaces an older undecided one.
+- Books finished while the sitter is on are not marked as looted, so they can still
+  give an item later.
+- The per-book page and loot ledgers are shared across dogs, so a new dog can't
+  re-earn a book that was already paid out.

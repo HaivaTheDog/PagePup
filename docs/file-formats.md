@@ -2330,3 +2330,28 @@ The defined-property mask uses bit 31 for CSS visibility. In the background byte
 Mixed-case selectors now use the same comparison when merging and matching
 rules. Revision 24 rebuilds the rules and chapter layouts on book reopen so
 cached pages pick up the corrected styling. The binary format is unchanged.
+
+## Dog companion files
+
+`/.crosspoint/dog_state.bin` and `/.crosspoint/dog_state.bak` are two slots
+written in place by `DogStore` (`src/dog/DogStore.cpp`). A save overwrites the
+slot that is not the newest valid one, and a load takes the valid slot with the
+newer sequence number.
+
+| Offset | Size | Field |
+| --- | --- | --- |
+| 0 | 4 | Magic `0x31474F44` ("DOG1") |
+| 4 | 2 | Version, currently `1` |
+| 6 | 2 | Payload size in bytes (header + state) |
+| 8 | `sizeof(dog::DogState)` | Raw `dog::DogState` (`src/dog/DogState.h`) |
+| payload | 4 | Sequence number |
+| payload + 4 | 4 | CRC-32 of everything before it |
+
+Stats are stored as seconds left, not points, so decay never drifts. Values are
+sanitized on load (unknown breeds, items in the wrong slot, out-of-range names).
+A change to `DogState` must bump `VERSION`.
+
+`/.crosspoint/dog_cemetery.bin` (dogs that died) and
+`/.crosspoint/dog_retired.bin` (Good Dogs) are append-only arrays of 16-byte
+`dog::MemorialRecord` values, oldest first. An append first trims a torn
+trailing record so records stay aligned.

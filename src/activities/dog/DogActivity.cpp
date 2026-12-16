@@ -594,7 +594,7 @@ void DogActivity::render(RenderLock&&) {
   const auto safe = UITheme::getInstance().getScreenSafeArea(renderer, true, false);
   const int x = safe.x + metrics.contentSidePadding;
   const int width = safe.width - 2 * metrics.contentSidePadding;
-  const int bottom = safe.y + safe.height;
+  const int bottom = safe.y + safe.height - metrics.verticalSpacing;
   int y = header.y + header.height + metrics.verticalSpacing;
   const int lineHeight = renderer.getLineHeight(UI_10_FONT_ID);
 

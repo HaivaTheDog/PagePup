@@ -71,6 +71,7 @@
 #include "activities/ActivityManager.h"
 #include "activities/boot_sleep/SleepActivity.h"
 #include "activities/boot_sleep/SleepCoverAssets.h"
+#include "activities/dog/DogActivity.h"
 #include "activities/home/AlertActivity.h"
 #include "activities/home/BookActions.h"
 #include "activities/home/FileBrowserActivity.h"
@@ -134,6 +135,10 @@
 #include "components/UITheme.h"
 #include "components/themes/dashboard/DashboardTheme.h"
 #include "components/themes/minimal/MinimalTheme.h"
+#include "dog/DogCompanion.h"
+#include "dog/DogEngine.h"
+#include "dog/DogHomeCard.h"
+#include "dog/DogStore.h"
 #include "simulator/SimulatorHomeKeyInput.h"
 #include "sync/BookSyncFile.h"
 #include "sync/SyncIds.h"
@@ -3961,6 +3966,58 @@ class SimulatorSmokeTest {
       for (int x = 0; x < width; ++x) std::fputc(renderer.isPixelBlack(x, y) ? 0 : 255, image);
     }
     std::fclose(image);
+  }
+
+  // Renders the dog screen and Home card for review. Captures go to
+  // CROSSINK_SIMULATOR_SMOKE_STATUS_BAR_CAPTURES as PGM files.
+  static void captureDogScreens() {
+    RenderLock lock;
+    applyRequestedTheme();
+    MappedInputManager input(gpio, renderer);
+    input.setMenuMode(true);
+    ButtonNavigator::setMappedInputManager(input);
+    SETTINGS.dogCompanion = 1;
+    struct Pose {
+      const char* name;
+      dog::Breed breed;
+      uint32_t pages;
+      dog::Item toy, wear, comfort;
+      uint8_t hunger;
+    };
+    static const Pose poses[] = {
+        {"dog_husky_puppy", dog::Breed::Husky, 20, dog::Item::TennisBall, dog::Item::PlaidBandana, dog::Item::PlushBed,
+         80},
+        {"dog_husky_adult", dog::Breed::Husky, 400, dog::Item::RopeTug, dog::Item::BowTie, dog::Item::CozyBlanket, 30},
+        {"dog_newf_senior", dog::Breed::Newfoundland, 1500, dog::Item::SqueakyBone, dog::Item::LittleCrown,
+         dog::Item::DoghouseBanner, 0},
+        {"dog_newf_puppy", dog::Breed::Newfoundland, 5, dog::Item::None, dog::Item::KnittedBeanie, dog::Item::None, 60},
+    };
+    for (const auto& pose : poses) {
+      auto& s = DOG_STORE.state();
+      s = dog::DogState{};
+      const uint32_t now = dog::app::now() ? dog::app::now() : 1000;
+      dog::adopt(s, pose.breed, 3, now);
+      s.totalPages = pose.pages;
+      s.biscuits = 42;
+      s.hungerSeconds = uint32_t(pose.hunger) * dog::kSecondsPerPoint;
+      s.equipped[0] = pose.toy;
+      s.equipped[1] = pose.wear;
+      s.equipped[2] = pose.comfort;
+      DogActivity screen(renderer, input);
+      screen.onEnter();
+      screen.render(std::move(lock));
+      captureStatusBarScreen(pose.name);
+      screen.onExit();
+      renderer.clearScreen();
+      dog::home::drawCard(renderer, 20, 40, renderer.getScreenWidth() - 40);
+      captureStatusBarScreen((std::string(pose.name) + "_card").c_str());
+    }
+    DOG_STORE.state() = dog::DogState{};
+    DogActivity adopt(renderer, input);
+    adopt.onEnter();
+    adopt.render(std::move(lock));
+    captureStatusBarScreen("dog_adopt");
+    adopt.onExit();
   }
 
   static void verifyIntervalLayout() {
@@ -9918,6 +9975,11 @@ class SimulatorSmokeTest {
           std::_Exit(0);
         }
 #endif
+        if (std::getenv("CROSSINK_SIMULATOR_SMOKE_DOG_CAPTURES")) {
+          captureDogScreens();
+          LOG_INF("SMOKE", "Simulator smoke test passed: dog captures");
+          std::_Exit(0);
+        }
         if (std::getenv("CROSSINK_SIMULATOR_SMOKE_INTERVAL_LAYOUT")) {
           verifyIntervalLayout();
           LOG_INF("SMOKE", "Simulator smoke test passed: interval layout");
