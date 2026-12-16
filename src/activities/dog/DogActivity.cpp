@@ -138,11 +138,15 @@ void DogActivity::onEnter() {
     snprintf(statusBuf, sizeof(statusBuf), tr(STR_DOG_LOOT_FORMAT), itemName(loot.item));
     if (mode == Mode::Main) status = statusBuf;
   }
+  scene.allocate();
+  updateScene();
   requestUpdate();
 }
 
 void DogActivity::onExit() {
   dog::app::flush();
+  scene.release();
+  sceneKey = 0xFFFF;
   Activity::onExit();
 }
 
@@ -185,6 +189,7 @@ int DogActivity::rowCount() const {
 }
 
 void DogActivity::enterMode(const Mode next) {
+  if (next != mode) justCaredFor = false;
   mode = next;
   selected = 0;
   top = 0;
@@ -230,9 +235,48 @@ void DogActivity::loadMemorialPage() {
   }
 }
 
+bool DogActivity::sceneTarget(SceneTarget& out) const {
+  // The adopt screen previews the candidate puppy; the main screen shows the dog.
+  out.night = dog::app::isNight();
+  if (mode == Mode::Adopt) {
+    out.breed = adoptBreed;
+    out.stage = dog::Stage::Puppy;
+    out.pose = dog::Pose::Stand;
+  } else if (state().hasDog) {
+    out.breed = state().breed;
+    out.stage = dog::stageOf(state());
+    out.pose = dog::choosePose(state(), out.night, justCaredFor, dog::app::now());
+  } else {
+    return false;
+  }
+  out.key = static_cast<uint16_t>(static_cast<uint8_t>(out.breed) << 8 | static_cast<uint8_t>(out.stage) << 5 |
+                                  static_cast<uint8_t>(out.pose) << 1 | (out.night ? 1 : 0));
+  return true;
+}
+
+bool DogActivity::sceneStale() const {
+  SceneTarget t;
+  return sceneTarget(t) && t.key != sceneKey;
+}
+
+void DogActivity::updateScene() {
+  SceneTarget t;
+  if (!sceneTarget(t) || t.key == sceneKey) return;
+  sceneKey = t.key;
+  scene.load(t.breed, t.stage, t.pose, t.night);
+}
+
 // ---- Input -------------------------------------------------------------------
 
 void DogActivity::loop() {
+  // The pose follows the clock too (night, hourly stand/sit), not just input.
+  if (sceneStale()) {
+    {
+      RenderLock lock(*this);
+      updateScene();
+    }
+    requestUpdate();
+  }
   if (mappedInput.wasReleased(MappedInputManager::Button::Back)) {
     goBack();
     return;
@@ -281,6 +325,10 @@ void DogActivity::goBack() {
       break;
   }
   status = nullptr;
+  {
+    RenderLock lock(*this);
+    updateScene();
+  }
   requestUpdate();
 }
 
@@ -322,7 +370,9 @@ void DogActivity::activateMain() {
   if (!state().hasDog) return;
 
   auto care = [&](const dog::CareAction action) {
-    status = careMessage(dog::perform(state(), action, now));
+    const dog::CareResult result = dog::perform(state(), action, now);
+    status = careMessage(result);
+    if (result == dog::CareResult::Ok) justCaredFor = true;
     dog::app::commit();
   };
   const Row row = rows[selected];
@@ -562,13 +612,22 @@ void DogActivity::drawRows(const int x, int y, const int width, const int bottom
   }
 }
 
-int DogActivity::drawDogPanel(int y) const {
-  const dog::DogState& s = state();
+int DogActivity::drawSceneArt(const dog::DogState& s, const int y) const {
   const int width = renderer.getScreenWidth();
+  if (scene.loaded()) {
+    scene.draw(renderer, (width - dog::pack::kWidth) / 2, y);
+    return y + dog::pack::kHeight;
+  }
+  // No SD art pack: the built-in sprites.
   const int sceneW = dog::render::sceneWidth(kSceneScale);
   dog::render::drawScene(renderer, s, (width - sceneW) / 2, y, kSceneScale,
                          dog::app::isNight() ? dog::render::Room::Night : dog::render::Room::Day);
-  y += dog::render::sceneHeight(kSceneScale) + 8;
+  return y + dog::render::sceneHeight(kSceneScale);
+}
+
+int DogActivity::drawDogPanel(int y) const {
+  const dog::DogState& s = state();
+  y = drawSceneArt(s, y) + 8;
 
   const int lineHeight = renderer.getLineHeight(UI_10_FONT_ID);
   char line[160];
@@ -599,11 +658,7 @@ int DogActivity::drawAdoptPanel(int y) const {
   // Show the candidate puppy on its own, without inventory.
   dog::DogState preview{};
   dog::adopt(preview, adoptBreed, adoptName, 1);
-  const int width = renderer.getScreenWidth();
-  const int sceneW = dog::render::sceneWidth(kSceneScale);
-  dog::render::drawScene(renderer, preview, (width - sceneW) / 2, y, kSceneScale,
-                         dog::app::isNight() ? dog::render::Room::Night : dog::render::Room::Day);
-  y += dog::render::sceneHeight(kSceneScale) + 8;
+  y = drawSceneArt(preview, y) + 8;
   const int lineHeight = renderer.getLineHeight(UI_10_FONT_ID);
   renderer.drawCenteredText(UI_12_FONT_ID, y, dog::dogName(adoptName), true, EpdFontFamily::BOLD);
   y += renderer.getLineHeight(UI_12_FONT_ID) + 4;

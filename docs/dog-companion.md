@@ -175,3 +175,23 @@ Candidates for reaction poses later: `husky_puppy` 1 and 6 (tail wagging, mouth 
   wallpaper, a paw picture, a window). The window shows a sun by day and a moon and
   stars from 20:00 to 06:00 local time (Settings clock offset). The Home card leaves
   the room out.
+
+## 15. SD scene pack and poses
+
+The built-in 112x64 sprites were too small for the art to read well, so the Dog
+screen now prefers finished 480x288 scenes from the SD card (format in
+`docs/file-formats.md`, "Dog scene pack"). Each one is a PixelLab room
+(`assets/dog/pack/room_day.png`, 240x144) with one pet pose composited at 2x by
+`scripts/dog_art/compose_scenes.py`; the night version blacks out the window glass
+and adds a moon and stars. Puppies are drawn at about 60% of adult size.
+
+- **Poses** (`dog::choosePose`): with the sitter it sleeps; right after a successful
+  care action it is happy; hungry or sad shows the sad pose; at night it sleeps; okay
+  sits; otherwise it alternates stand and sit by the hour.
+- **Items are paused in the scene:** pack scenes do not draw wearables, toys or
+  comfort items. The economy, loot and backpack are unchanged; the built-in sprite
+  fallback still draws them.
+- **Status:** the Husky is done (15 poses in `assets/dog/pack/pets/`). The other pets
+  use the built-in sprites until their poses are made.
+- **Build the pack:** `python3 scripts/dog_art/compose_scenes.py OUT --preview DIR`,
+  then copy `OUT` to the SD card as `/dog/`.

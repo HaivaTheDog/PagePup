@@ -52,6 +52,10 @@ Mood moodOf(const DogState& s);
 uint32_t secondsUntilDeath(const DogState& s);
 Item favoriteItem(const DogState& s);
 bool petReady(const DogState& s, uint32_t now);
+// Which pose the scene shows. In order: asleep while the sitter is on, happy
+// right after a care action, sad when hungry or sad, asleep at night,
+// otherwise standing or sitting (alternating by the hour so it changes).
+Pose choosePose(const DogState& s, bool night, bool justCaredFor, uint32_t now);
 
 // ---- Care ------------------------------------------------------------------
 

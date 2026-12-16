@@ -476,3 +476,20 @@ TEST(DogLoot, PaidLedgerRingKeepsWorking) {
   EXPECT_EQ(s.paidCount, kPaidBooksCap);
   EXPECT_EQ(onBookCompleted(s, 1000 + kPaidBooksCap + 9, 0).result, LootResult::AlreadyPaid);
 }
+
+// ---- Poses ----------------------------------------------------------------
+
+TEST(DogPose, PicksByCareMoodNightAndSitter) {
+  DogState s = freshDog();
+  EXPECT_EQ(choosePose(s, false, true, kT0), Pose::Happy);
+  EXPECT_EQ(choosePose(s, true, false, kT0), Pose::Sleep);
+  const Pose day = choosePose(s, false, false, kT0);
+  EXPECT_TRUE(day == Pose::Stand || day == Pose::Sit);
+  EXPECT_NE(choosePose(s, false, false, kT0), choosePose(s, false, false, kT0 + kHour));
+  s.hungerSeconds = 0;
+  EXPECT_EQ(choosePose(s, false, false, kT0), Pose::Sad);
+  EXPECT_EQ(choosePose(s, true, false, kT0), Pose::Sad);  // too hungry to sleep
+  EXPECT_EQ(choosePose(s, false, true, kT0), Pose::Happy);
+  setSitter(s, true, kT0);
+  EXPECT_EQ(choosePose(s, false, true, kT0), Pose::Sleep);
+}

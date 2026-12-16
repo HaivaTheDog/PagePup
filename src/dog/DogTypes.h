@@ -30,6 +30,10 @@ enum class Stage : uint8_t { Puppy = 0, Adult = 1, Senior = 2 };
 
 enum class Mood : uint8_t { Happy, Okay, Sad, Hungry, Deceased };
 
+// Scene art per pet; ids match the SD pack file names (see DogPack).
+enum class Pose : uint8_t { Stand, Sit, Happy, Sad, Sleep };
+constexpr uint8_t kPoseCount = 5;
+
 enum class Slot : uint8_t { Toy = 0, Wearable = 1, Comfort = 2 };
 constexpr uint8_t kSlotCount = 3;
 

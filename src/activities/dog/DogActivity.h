@@ -4,6 +4,7 @@
 
 #include "activities/Activity.h"
 #include "dog/DogEngine.h"
+#include "dog/DogPack.h"
 #include "util/ButtonNavigator.h"
 
 // The dog companion screen: care actions, adoption, backpack, loot choices,
@@ -47,6 +48,12 @@ class DogActivity final : public Activity {
   int memorialPageTop = -1;
   int memorialPageCount = 0;
   ButtonNavigator navigator;
+  // Scene art from the SD pack, loaded on the main loop and drawn from RAM.
+  dog::pack::SceneBuffer scene;
+  // What the loaded scene shows; reloads happen only when this changes.
+  uint16_t sceneKey = 0xFFFF;
+  // Set by a successful care action so the dog shows its happy pose.
+  bool justCaredFor = false;
 
   int mainRows(Row* out) const;
   int rowCount() const;
@@ -55,6 +62,19 @@ class DogActivity final : public Activity {
   void showNotice(const char* text, bool retired = false);
   void refreshAfterTick();
   void loadMemorialPage();
+  struct SceneTarget {
+    dog::Breed breed;
+    dog::Stage stage;
+    dog::Pose pose;
+    bool night;
+    uint16_t key;
+  };
+  // The scene the screen should show now; false when there is none.
+  bool sceneTarget(SceneTarget& out) const;
+  bool sceneStale() const;
+  // Loads the wanted scene if it changed. Callers hold the render lock (or run
+  // before the first render), since render draws from the same buffer.
+  void updateScene();
 
   void activate();
   void activateMain();
@@ -68,6 +88,8 @@ class DogActivity final : public Activity {
   // Text of list row `index` in the current mode.
   void rowLabel(int index, char* buf, size_t size) const;
   void drawRows(int x, int y, int width, int bottom) const;
+  // The scene (SD pack art, else built-in sprites); returns the y below it.
+  int drawSceneArt(const dog::DogState& s, int y) const;
   int drawDogPanel(int y) const;
   int drawAdoptPanel(int y) const;
   const char* headerTitle() const;

@@ -2357,3 +2357,23 @@ A change to `DogState` must bump `VERSION`.
 `/.crosspoint/dog_retired.bin` (Good Dogs) are append-only arrays of 16-byte
 `dog::MemorialRecord` values, oldest first. An append first trims a torn
 trailing record so records stay aligned.
+
+## Dog scene pack
+
+Optional art for the Dog screen, made by `scripts/dog_art/compose_scenes.py` and
+copied to `/dog/` on the SD card. Each file is one finished scene (room and pet):
+
+```
+/dog/<pet>_<stage>_<pose>_<day|night>.bmp
+/dog/pack.txt          "crossink-dog-pack 1"
+```
+
+- `<pet>`: `husky`, `newfoundland`, `dalmatian`, `corgi`, `golden_retriever`,
+  `chameleon`, `pet_rock` (the order of `dog::Breed`).
+- `<stage>`: `puppy`, `adult`, `senior`. `<pose>`: `stand`, `sit`, `happy`, `sad`, `sleep`.
+- Format: uncompressed 1-bit BMP, exactly 480x288, bottom-up or top-down, with a
+  2-entry palette (the darker entry is ink).
+
+`dog::pack::SceneBuffer` (`src/dog/DogPack.cpp`) loads the file on the main loop
+into one 17,280-byte buffer held while the Dog screen is open. A missing pose
+falls back to `stand`, and a missing pet falls back to the built-in sprites.

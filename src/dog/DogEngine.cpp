@@ -262,6 +262,16 @@ bool petReady(const DogState& s, const uint32_t now) {
   return now - s.lastPetTime >= kPetCooldownSeconds;
 }
 
+Pose choosePose(const DogState& s, const bool night, const bool justCaredFor, const uint32_t now) {
+  if (s.sitter) return Pose::Sleep;
+  if (justCaredFor) return Pose::Happy;
+  const Mood mood = moodOf(s);
+  if (mood == Mood::Hungry || mood == Mood::Sad) return Pose::Sad;
+  if (night) return Pose::Sleep;
+  if (mood == Mood::Okay) return Pose::Sit;
+  return (now / 3600) % 2 == 0 ? Pose::Stand : Pose::Sit;
+}
+
 // ---- Care ------------------------------------------------------------------
 
 uint16_t costOf(const CareAction action) {
