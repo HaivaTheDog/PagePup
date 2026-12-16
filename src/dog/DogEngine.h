@@ -1,0 +1,112 @@
+#pragma once
+
+#include <cstdint>
+
+#include "DogState.h"
+
+// Pure game rules for the dog companion. No I/O, no clock, no RNG: callers pass
+// the trusted wall-clock time (epoch seconds, 0 = untrusted), a millisecond
+// counter for page dwell, and random rolls. That keeps every rule host-testable.
+//
+// Call tick() before reading stats or performing an action so decay is current.
+namespace dog {
+
+// ---- Lifecycle -----------------------------------------------------------
+
+// Starts a new dog. Inventory and ledgers are kept (death already wiped the
+// inventory; retirement intentionally keeps it).
+void adopt(DogState& s, Breed breed, uint8_t nameIndex, uint32_t now);
+Breed rollBreed(uint32_t roll);
+uint8_t rollName(uint32_t roll);
+// A different name than `current`.
+uint8_t rerollName(uint8_t current, uint32_t roll);
+
+struct TickOutcome {
+  bool died = false;
+  MemorialRecord record{};  // valid when died
+};
+
+// Applies decay up to `now`. With now == 0 (untrusted clock) nothing changes.
+// While the pet sitter is on, time passes without any effect. On death the
+// active dog, biscuits and all items are wiped and the record is returned for
+// the cemetery.
+TickOutcome tick(DogState& s, uint32_t now);
+
+bool canRetire(const DogState& s);
+// Precondition: canRetire(s). Keeps biscuits and items.
+MemorialRecord retire(DogState& s, uint32_t now);
+
+// ---- Read-only views -----------------------------------------------------
+
+uint8_t hungerPoints(const DogState& s);
+uint8_t happinessPoints(const DogState& s);
+Stage stageOf(const DogState& s);
+Mood moodOf(const DogState& s);
+// Seconds left before death while starving; 0 when not starving.
+uint32_t secondsUntilDeath(const DogState& s);
+Item favoriteItem(const DogState& s);
+bool petReady(const DogState& s, uint32_t now);
+
+// ---- Care ------------------------------------------------------------------
+
+enum class CareAction : uint8_t { Feed, Treat, Play, Pet };
+enum class CareResult : uint8_t {
+  Ok,
+  NoDog,
+  SitterActive,
+  NotEnoughBiscuits,
+  TooFull,        // the stat this action raises is already high
+  TooHungry,      // Play would push a nearly-empty dog toward starving
+  Cooldown,       // Pet used too recently
+  NoTrustedTime,  // Pet needs a trusted clock for its cooldown
+};
+
+uint16_t costOf(CareAction action);
+CareResult perform(DogState& s, CareAction action, uint32_t now);
+
+void setSitter(DogState& s, bool on, uint32_t now);
+
+// ---- Reading ---------------------------------------------------------------
+
+// RAM-only reader session state (not persisted).
+struct PageCreditTracker {
+  bool active = false;
+  uint32_t bookHash = 0;
+  uint32_t position = 0;
+  uint32_t shownAtMs = 0;
+  void reset() { active = false; }
+};
+
+// Call after each page is displayed. `position` must increase monotonically
+// through the book (e.g. spineIndex << 16 | pageInSection for EPUB). When the
+// reader moves forward off a page that was shown for at least kPageDwellMs
+// and was never credited before, that page earns 1 biscuit (wallet capped)
+// and counts toward growth. Returns true when a page was credited.
+bool notePageShown(DogState& s, PageCreditTracker& t, uint32_t bookHash, uint32_t position, uint32_t nowMs);
+
+// ---- Loot & backpack -----------------------------------------------------
+
+enum class LootResult : uint8_t { None, AlreadyPaid, Added, BackpackFull };
+struct LootOutcome {
+  LootResult result = LootResult::None;
+  Item item = Item::None;
+};
+
+// Call when a book is marked finished. Pays one random item per book, ever.
+// With a full backpack the item becomes pendingItem (replacing any older one).
+LootOutcome onBookCompleted(DogState& s, uint32_t bookHash, uint32_t roll);
+Item rollItem(uint32_t roll);
+
+// Pending loot: discard backpack[index] (refund) and keep the new item, or skip it.
+bool keepPendingByDiscarding(DogState& s, uint8_t backpackIndex);
+void skipPending(DogState& s);
+
+// Discard a backpack item for a refund (wallet capped).
+bool discardItem(DogState& s, uint8_t backpackIndex);
+// Equip backpack[index]; whatever was in that slot takes its backpack place.
+bool equipFromBackpack(DogState& s, uint8_t backpackIndex);
+// Needs a free backpack place.
+bool unequip(DogState& s, Slot slot);
+uint8_t backpackFreeCount(const DogState& s);
+
+}  // namespace dog

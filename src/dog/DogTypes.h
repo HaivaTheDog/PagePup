@@ -1,0 +1,92 @@
+#pragma once
+
+#include <cstdint>
+
+// Read-to-feed dog companion: shared enums and tuning constants.
+// See docs/dog-companion.md for the agreed rules these numbers encode.
+namespace dog {
+
+enum class Breed : uint8_t { Husky = 0, Newfoundland = 1 };
+constexpr uint8_t kBreedCount = 2;
+
+enum class Stage : uint8_t { Puppy = 0, Adult = 1, Senior = 2 };
+
+enum class Mood : uint8_t { Happy, Okay, Sad, Hungry, Deceased };
+
+enum class Slot : uint8_t { Toy = 0, Wearable = 1, Comfort = 2 };
+constexpr uint8_t kSlotCount = 3;
+
+// Ids are persisted: append new items, never renumber.
+enum class Item : uint8_t {
+  None = 0,
+  // Toy
+  TennisBall,
+  RopeTug,
+  PlushSquirrel,
+  SqueakyBone,
+  // Wearable
+  PlaidBandana,
+  BowTie,
+  LittleCrown,
+  KnittedBeanie,
+  // Comfort
+  PlushBed,
+  CozyBlanket,
+  FancyBowl,
+  DoghouseBanner,
+};
+constexpr uint8_t kItemCount = 12;
+constexpr uint8_t kItemsPerSlot = 4;
+
+constexpr bool isRealItem(const Item item) {
+  return static_cast<uint8_t>(item) >= 1 && static_cast<uint8_t>(item) <= kItemCount;
+}
+// Only meaningful for real items (see isRealItem).
+constexpr Slot slotOf(const Item item) { return static_cast<Slot>((static_cast<uint8_t>(item) - 1) / kItemsPerSlot); }
+constexpr uint8_t itemIndex(const Item item) { return static_cast<uint8_t>(item) - 1; }
+
+// --- Time & stats ---------------------------------------------------------
+// Stats decay 20 points/day, i.e. one point every 4320 s. They are stored as
+// "seconds of stat remaining" so decay is exact integer math with no drift.
+constexpr uint32_t kSecondsPerDay = 86400;
+constexpr uint32_t kSecondsPerPoint = kSecondsPerDay / 20;
+constexpr uint8_t kStatMaxPoints = 100;
+constexpr uint32_t kStatMaxSeconds = kStatMaxPoints * kSecondsPerPoint;
+constexpr uint8_t kAdoptStartPoints = 80;
+// Death after 120 hours continuously at 0 hunger.
+constexpr uint32_t kStarveDeathSeconds = 120u * 3600u;
+
+// --- Mood thresholds (points) ---------------------------------------------
+constexpr uint8_t kHappyMoodMin = 60;
+
+// --- Growth (lifetime pages with this dog) --------------------------------
+constexpr uint32_t kAdultPages = 200;
+constexpr uint32_t kSeniorPages = 1000;
+
+// --- Economy ---------------------------------------------------------------
+constexpr uint16_t kWalletCap = 150;
+constexpr uint32_t kPageDwellMs = 3000;
+
+constexpr uint16_t kFeedCost = 8;
+constexpr uint8_t kFeedHunger = 25;
+constexpr uint8_t kFeedBlockedAbove = 90;
+
+constexpr uint16_t kTreatCost = 12;
+constexpr uint8_t kTreatHunger = 10;
+constexpr uint8_t kTreatHappiness = 25;
+
+constexpr uint16_t kPlayCost = 10;
+constexpr uint8_t kPlayHappiness = 30;
+constexpr uint8_t kPlayHungerCost = 5;
+constexpr uint8_t kPlayBlockedAbove = 90;
+
+constexpr uint8_t kPetHappiness = 5;
+constexpr uint32_t kPetCooldownSeconds = 4u * 3600u;
+
+// --- Inventory & ledgers ---------------------------------------------------
+constexpr uint8_t kBackpackSize = 6;
+constexpr uint16_t kDiscardRefund = 10;
+constexpr uint8_t kPaidBooksCap = 128;  // books that already paid loot (ring)
+constexpr uint8_t kProgressCap = 32;    // books with a furthest-page record (ring)
+
+}  // namespace dog
