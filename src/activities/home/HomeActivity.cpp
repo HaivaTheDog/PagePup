@@ -39,6 +39,9 @@
 #include "components/themes/dashboard/DashboardTheme.h"
 #include "components/themes/lyra/LyraCarouselTheme.h"
 #include "components/themes/minimal/MinimalTheme.h"
+#include "activities/dog/DogActivity.h"
+#include "dog/DogCompanion.h"
+#include "dog/DogHomeCard.h"
 #include "fontIds.h"
 
 namespace {
@@ -58,6 +61,7 @@ enum class HomeMenuAction {
   ContinueReading,
   Library,
   Plugins,
+  Dog,
   ReadingStats,
   Bookmarks,
   FileTransfer,
@@ -71,7 +75,7 @@ struct HomeMenuEntry {
 };
 
 struct HomeMenuEntries {
-  static constexpr int kCapacity = 8;
+  static constexpr int kCapacity = 9;
   std::array<HomeMenuEntry, kCapacity> entries{};
   int count = 0;
 
@@ -236,6 +240,7 @@ void appendHomeMenuItems(HomeMenuEntries& items, bool hasPlugins, bool hasReadin
                          bool hasClippings) {
   items.push({tr(STR_BROWSE_FILES), Folder, HomeMenuAction::BrowseFiles});
   items.push({tr(STR_LIBRARY), Library, HomeMenuAction::Library});
+  if (dog::app::enabled()) items.push({tr(STR_DOG_MENU), BookCheck, HomeMenuAction::Dog});
 
   if (hasPlugins) {
     items.push({tr(STR_PLUGINS), UIIcon::Plugins, HomeMenuAction::Plugins});
@@ -264,6 +269,7 @@ HomeMenuEntries buildMinimalMenuItems(bool hasPlugins, bool hasReadingStats, boo
   } else {
     items.push({tr(STR_LIBRARY), Library, HomeMenuAction::Library});
   }
+  if (dog::app::enabled()) items.push({tr(STR_DOG_MENU), BookCheck, HomeMenuAction::Dog});
 
   if (hasPlugins) {
     items.push({tr(STR_PLUGINS), UIIcon::Plugins, HomeMenuAction::Plugins});
@@ -784,6 +790,7 @@ void HomeActivity::loadRecentCovers(int coverHeight) {
 }
 
 void HomeActivity::onEnter() {
+  dog::app::tickNow();
   {
     RenderLock lock(*this);
     filenameFontSystem.ensureLoaded(renderer);
@@ -1461,6 +1468,9 @@ void HomeActivity::loop() {
           case HomeMenuAction::Plugins:
             onPluginsOpen();
             break;
+          case HomeMenuAction::Dog:
+            onDogOpen();
+            break;
           case HomeMenuAction::ReadingStats:
             onReadingStatsOpen();
             break;
@@ -1704,6 +1714,9 @@ void HomeActivity::loop() {
         break;
       case HomeMenuAction::Plugins:
         onPluginsOpen();
+        break;
+      case HomeMenuAction::Dog:
+        onDogOpen();
         break;
       case HomeMenuAction::ReadingStats:
         onReadingStatsOpen();
@@ -2213,8 +2226,13 @@ void HomeActivity::render(RenderLock&&) {
                           hasAnyBookStats(currentBookStats) ? &currentBookStats : nullptr, currentBookProgressPercent);
 
   const int menuStartY = homeTop + homeCoverTileHeight + metrics.homeMenuTopOffset;
-  const int menuEndY = safe.y + safe.height;
+  const int dogCardHeight = dog::home::cardHeight(renderer);
+  const int menuEndY = safe.y + safe.height - (dogCardHeight > 0 ? dogCardHeight + metrics.menuSpacing : 0);
   const int menuHeight = std::max(0, menuEndY - menuStartY);
+  if (dogCardHeight > 0) {
+    dog::home::drawCard(renderer, safe.x + metrics.contentSidePadding, safe.y + safe.height - dogCardHeight,
+                        safe.width - 2 * metrics.contentSidePadding);
+  }
 
   const bool isCarouselTheme =
       static_cast<CrossPointSettings::UI_THEME>(SETTINGS.uiTheme) == CrossPointSettings::UI_THEME::LYRA_CAROUSEL;
@@ -2310,6 +2328,13 @@ void HomeActivity::onSettingsOpen() { activityManager.goToSettings(); }
 void HomeActivity::onFileTransferOpen() { activityManager.goToFileTransfer(); }
 
 void HomeActivity::onPluginsOpen() { activityManager.goToPlugins(); }
+
+void HomeActivity::onDogOpen() {
+  startActivityForResult(std::make_unique<DogActivity>(renderer, mappedInput), [this](const ActivityResult&) {
+    mappedInput.suppressNextConfirmRelease();
+    requestUpdate();
+  });
+}
 
 void HomeActivity::onReadingStatsOpen() {
   if (!SETTINGS.shouldTrackReadingStats()) return;
