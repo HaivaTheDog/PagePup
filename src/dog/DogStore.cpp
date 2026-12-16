@@ -1,0 +1,214 @@
+#include "DogStore.h"
+
+#include <HalStorage.h>
+#include <Logging.h>
+
+#include <cstring>
+
+#include "DogNames.h"
+#include "activities/reader/ProgressRecord.h"
+#include "util/InPlaceFileWrite.h"
+
+namespace {
+
+constexpr const char* TAG = "DOG";
+constexpr size_t HEADER_BYTES = 8;
+constexpr size_t TRAILER_BYTES = 8;
+constexpr size_t PAYLOAD_BYTES = HEADER_BYTES + sizeof(dog::DogState);
+constexpr size_t FILE_BYTES = PAYLOAD_BYTES + TRAILER_BYTES;
+static_assert(PAYLOAD_BYTES <= 0xFFFF, "payload size is stored as u16");
+
+// One file-sized scratch buffer, static so a save does not put ~1.2 KB on the
+// main or render task stack. Only used on the main loop.
+uint8_t gScratch[FILE_BYTES];
+
+struct SlotInfo {
+  bool valid = false;
+  uint32_t seq = 0;
+};
+
+// Reads and validates one slot. When valid and `out` is given, copies the state.
+SlotInfo readSlot(const char* path, dog::DogState* out) {
+  SlotInfo info;
+  if (!Storage.exists(path)) return info;
+  HalFile file;
+  if (!Storage.openFileForRead(TAG, path, file)) return info;
+  const size_t size = file.fileSize();
+  if (size != FILE_BYTES) {
+    LOG_ERR(TAG, "%s has unexpected size %u", path, static_cast<unsigned>(size));
+    file.close();
+    return info;
+  }
+  const int n = file.read(gScratch, FILE_BYTES);
+  file.close();
+  if (n != static_cast<int>(FILE_BYTES)) {
+    LOG_ERR(TAG, "Short read of %s", path);
+    return info;
+  }
+  if (progress_record::readU32(gScratch) != DogStore::MAGIC ||
+      progress_record::readU16(gScratch + 4) != DogStore::VERSION ||
+      progress_record::readU16(gScratch + 6) != PAYLOAD_BYTES) {
+    LOG_ERR(TAG, "%s has an unknown header", path);
+    return info;
+  }
+  if (progress_record::readU32(gScratch + PAYLOAD_BYTES + 4) != progress_record::crc32(gScratch, PAYLOAD_BYTES + 4)) {
+    LOG_ERR(TAG, "%s failed its CRC; using the other slot", path);
+    return info;
+  }
+  info.valid = true;
+  info.seq = progress_record::readU32(gScratch + PAYLOAD_BYTES);
+  if (out) memcpy(out, gScratch + HEADER_BYTES, sizeof(dog::DogState));
+  return info;
+}
+
+bool validItem(const dog::Item item) { return item == dog::Item::None || dog::isRealItem(item); }
+
+// Raw bytes came off a removable card: reject values the engine cannot handle.
+void sanitize(dog::DogState& s) {
+  if (static_cast<uint8_t>(s.breed) >= dog::kBreedCount) s.breed = dog::Breed::Husky;
+  s.nameIndex = static_cast<uint8_t>(s.nameIndex % dog::kNameCount);
+  if (s.hungerSeconds > dog::kStatMaxSeconds) s.hungerSeconds = dog::kStatMaxSeconds;
+  if (s.happinessSeconds > dog::kStatMaxSeconds) s.happinessSeconds = dog::kStatMaxSeconds;
+  if (s.biscuits > dog::kWalletCap) s.biscuits = dog::kWalletCap;
+  for (uint8_t i = 0; i < dog::kSlotCount; ++i) {
+    if (!validItem(s.equipped[i]) ||
+        (dog::isRealItem(s.equipped[i]) && static_cast<uint8_t>(dog::slotOf(s.equipped[i])) != i)) {
+      s.equipped[i] = dog::Item::None;
+    }
+  }
+  for (dog::Item& item : s.backpack) {
+    if (!validItem(item)) item = dog::Item::None;
+  }
+  if (!validItem(s.pendingItem)) s.pendingItem = dog::Item::None;
+  if (s.progressCount > dog::kProgressCap) s.progressCount = dog::kProgressCap;
+  if (s.progressNext >= dog::kProgressCap) s.progressNext = 0;
+  if (s.paidCount > dog::kPaidBooksCap) s.paidCount = dog::kPaidBooksCap;
+  if (s.paidNext >= dog::kPaidBooksCap) s.paidNext = 0;
+}
+
+const char* memorialPath(const dog::MemorialKind kind) {
+  return kind == dog::MemorialKind::Retired ? DogStore::RETIRED_PATH : DogStore::CEMETERY_PATH;
+}
+
+}  // namespace
+
+DogStore& DogStore::instance() {
+  static DogStore store;
+  return store;
+}
+
+bool DogStore::load() {
+  dog::DogState primary{};
+  dog::DogState backup{};
+  const SlotInfo p = readSlot(STATE_PATH, &primary);
+  const SlotInfo b = readSlot(STATE_BACKUP_PATH, &backup);
+  dirty_ = false;
+  if (!p.valid && !b.valid) {
+    state_ = dog::DogState{};
+    return false;
+  }
+  const bool useBackup = b.valid && (!p.valid || progress_record::seqNewer(b.seq, p.seq));
+  state_ = useBackup ? backup : primary;
+  sanitize(state_);
+  LOG_INF(TAG, "Loaded dog state from %s", useBackup ? STATE_BACKUP_PATH : STATE_PATH);
+  return true;
+}
+
+bool DogStore::saveIfDirty() { return dirty_ ? save() : true; }
+
+bool DogStore::save() {
+  if (!Storage.ensureDirectoryExists("/.crosspoint")) {
+    LOG_ERR(TAG, "Could not create /.crosspoint");
+    return false;
+  }
+  const SlotInfo p = readSlot(STATE_PATH, nullptr);
+  const SlotInfo b = readSlot(STATE_BACKUP_PATH, nullptr);
+  uint32_t seq = 1;
+  if (p.valid || b.valid) {
+    const uint32_t latest = (p.valid && (!b.valid || progress_record::seqNewer(p.seq, b.seq))) ? p.seq : b.seq;
+    seq = latest + 1;
+  }
+  // Overwrite the slot that is not the newest valid one.
+  const bool primaryIsNewest = p.valid && (!b.valid || progress_record::seqNewer(p.seq, b.seq));
+  const char* target = primaryIsNewest ? STATE_BACKUP_PATH : STATE_PATH;
+
+  progress_record::writeU32(gScratch, MAGIC);
+  progress_record::writeU16(gScratch + 4, VERSION);
+  progress_record::writeU16(gScratch + 6, static_cast<uint16_t>(PAYLOAD_BYTES));
+  memcpy(gScratch + HEADER_BYTES, &state_, sizeof(dog::DogState));
+  progress_record::writeU32(gScratch + PAYLOAD_BYTES, seq);
+  progress_record::writeU32(gScratch + PAYLOAD_BYTES + 4, progress_record::crc32(gScratch, PAYLOAD_BYTES + 4));
+  if (!writeFileInPlace(TAG, target, gScratch, FILE_BYTES)) {
+    LOG_ERR(TAG, "Dog state save failed");
+    return false;
+  }
+  dirty_ = false;
+  return true;
+}
+
+bool DogStore::appendMemorial(const dog::MemorialRecord& record) {
+  if (!Storage.ensureDirectoryExists("/.crosspoint")) {
+    LOG_ERR(TAG, "Could not create /.crosspoint");
+    return false;
+  }
+  const char* path = memorialPath(record.kind);
+  HalFile file = Storage.open(path, O_RDWR | O_CREAT);
+  if (!file) {
+    LOG_ERR(TAG, "Could not open %s", path);
+    return false;
+  }
+  // Drop a torn trailing record so records stay aligned.
+  const size_t aligned = file.fileSize() - file.fileSize() % sizeof(dog::MemorialRecord);
+  if (!file.seekSet(aligned)) {
+    LOG_ERR(TAG, "Could not seek %s", path);
+    file.close();
+    return false;
+  }
+  const size_t written = file.write(reinterpret_cast<const uint8_t*>(&record), sizeof(record));
+  file.flush();
+  const bool synced = file.sync();
+  const bool closed = file.close();
+  if (written != sizeof(record) || !synced || !closed) {
+    LOG_ERR(TAG, "Could not append to %s", path);
+    return false;
+  }
+  return true;
+}
+
+uint16_t DogStore::memorialCount(const dog::MemorialKind kind) const {
+  const char* path = memorialPath(kind);
+  if (!Storage.exists(path)) return 0;
+  HalFile file;
+  if (!Storage.openFileForRead(TAG, path, file)) return 0;
+  const size_t count = file.fileSize() / sizeof(dog::MemorialRecord);
+  file.close();
+  return static_cast<uint16_t>(count > 0xFFFF ? 0xFFFF : count);
+}
+
+bool DogStore::readMemorial(const dog::MemorialKind kind, const uint16_t index, dog::MemorialRecord& out) const {
+  const uint16_t count = memorialCount(kind);
+  if (index >= count) return false;
+  const char* path = memorialPath(kind);
+  HalFile file;
+  if (!Storage.openFileForRead(TAG, path, file)) return false;
+  const size_t offset = static_cast<size_t>(count - 1 - index) * sizeof(dog::MemorialRecord);
+  const bool ok = file.seekSet(offset) &&
+                  file.read(&out, sizeof(dog::MemorialRecord)) == static_cast<int>(sizeof(dog::MemorialRecord));
+  file.close();
+  if (!ok) {
+    LOG_ERR(TAG, "Could not read memorial %u from %s", index, path);
+    return false;
+  }
+  if (static_cast<uint8_t>(out.breed) >= dog::kBreedCount) out.breed = dog::Breed::Husky;
+  out.nameIndex = static_cast<uint8_t>(out.nameIndex % dog::kNameCount);
+  if (static_cast<uint8_t>(out.finalStage) > static_cast<uint8_t>(dog::Stage::Senior))
+    out.finalStage = dog::Stage::Puppy;
+  if (!dog::isRealItem(out.favoriteItem)) out.favoriteItem = dog::Item::None;
+  out.kind = kind;
+  return true;
+}
+
+void DogStore::resetForTest() {
+  state_ = dog::DogState{};
+  dirty_ = false;
+}
