@@ -92,6 +92,7 @@
 #if CROSSINK_APP_CAP_TOUCH
 #include "components/TouchHeaderBackButton.h"
 #endif
+#include "dog/DogCompanion.h"
 #include "fontIds.h"
 #include "sync/BookSyncFile.h"
 #include "util/BookCacheUtils.h"
@@ -2742,6 +2743,8 @@ void EpubReaderActivity::onExit() {
     LOG_ERR("ERS", "Failed to flush debounced reader progress on exit");
   }
   pluginEvents.exit(getCurrentBookPath(), getScreenshotInfo().progressPercent);
+  dog::app::readerClosed();
+  dog::app::flush();
 
   // Reset orientation back to portrait for the rest of the UI
   renderer.setOrientation(GfxRenderer::Orientation::Portrait);
@@ -6233,6 +6236,7 @@ void EpubReaderActivity::setBookCompleted(bool isCompleted) {
   }
   if (isCompleted) {
     completionPromptShown = true;
+    if (epub) dog::app::bookCompleted(epub->getPath());
     if (SETTINGS.removeReadBooksFromRecents) {
       RECENT_BOOKS.removeByPath(epub->getPath());
     }
@@ -7467,6 +7471,10 @@ void EpubReaderActivity::render(RenderLock&& lock) {
       MemoryBudget::logHeapShape("dict.reader_redrawn");
     }
     if (!activeFootnotePreview) pluginEvents.rendered(static_cast<int>(getCurrentBookProgressPercent() * 100));
+    if (!activeFootnotePreview && epub && section) {
+      dog::app::notePageShown(epub->getPath(),
+                              (static_cast<uint32_t>(currentSpineIndex) << 16) | (section->currentPage & 0xFFFF));
+    }
     pageShownAtMs = activeFootnotePreview ? 0UL : millis();
     startDailyReadingInterval();
   }

@@ -1,0 +1,115 @@
+#include "DogCompanion.h"
+
+#include <Arduino.h>
+#include <Logging.h>
+#include <TrustedTime.h>
+
+#include "CrossPointSettings.h"
+#include "DogStore.h"
+
+#ifndef SIMULATOR
+#include <esp_random.h>
+#else
+#include <random>
+static uint32_t esp_random() { return std::random_device{}(); }
+#endif
+
+namespace dog::app {
+namespace {
+
+constexpr const char* TAG = "DOG";
+
+PageCreditTracker gTracker;
+LootOutcome gLoot;
+bool gLootPending = false;
+MemorialRecord gDeath{};
+bool gDeathPending = false;
+
+// FNV-1a: stable across boots and builds, so ledgers keep matching a book.
+uint32_t hashPath(const std::string& path) {
+  uint32_t h = 2166136261u;
+  for (const char c : path) {
+    h ^= static_cast<uint8_t>(c);
+    h *= 16777619u;
+  }
+  return h ? h : 1;
+}
+
+}  // namespace
+
+bool enabled() { return SETTINGS.dogCompanion != 0; }
+
+uint32_t now() {
+  const int64_t t = trustedtime::trustedNow();
+  if (t <= 0 || t > 0xFFFFFFFFll) return 0;
+  return static_cast<uint32_t>(t);
+}
+
+uint32_t random32() { return esp_random(); }
+
+void begin() {
+  DOG_STORE.load();
+  tickNow();
+  DOG_STORE.saveIfDirty();
+}
+
+void tickNow() {
+  DogState& s = DOG_STORE.state();
+  if (!s.hasDog) return;
+  const uint32_t before = s.lastTickTime;
+  const TickOutcome out = tick(s, now());
+  if (out.died) {
+    LOG_INF(TAG, "Dog %u died after %u days", s.nameIndex, out.record.daysLived);
+    DOG_STORE.appendMemorial(out.record);
+    gDeath = out.record;
+    gDeathPending = true;
+    DOG_STORE.save();
+    return;
+  }
+  if (s.lastTickTime != before) DOG_STORE.markDirty();
+}
+
+void notePageShown(const std::string& bookPath, const uint32_t position) {
+  if (!enabled()) return;
+  if (dog::notePageShown(DOG_STORE.state(), gTracker, hashPath(bookPath), position, millis())) {
+    DOG_STORE.markDirty();
+  }
+}
+
+void bookCompleted(const std::string& bookPath) {
+  if (!enabled()) return;
+  tickNow();
+  const LootOutcome out = onBookCompleted(DOG_STORE.state(), hashPath(bookPath), random32());
+  if (out.result == LootResult::Added || out.result == LootResult::BackpackFull) {
+    gLoot = out;
+    gLootPending = true;
+    LOG_INF(TAG, "Book finished: loot item %u", static_cast<unsigned>(out.item));
+    commit();
+  }
+}
+
+void readerClosed() { gTracker.reset(); }
+
+void flush() {
+  if (!DOG_STORE.saveIfDirty()) LOG_ERR(TAG, "Deferred dog save failed");
+}
+
+void commit() {
+  if (!DOG_STORE.save()) LOG_ERR(TAG, "Dog save failed");
+}
+
+LootOutcome takeLootAnnouncement() {
+  gLootPending = false;
+  return gLoot;
+}
+
+bool hasLootAnnouncement() { return gLootPending; }
+
+bool takeDeathAnnouncement(MemorialRecord& out) {
+  if (!gDeathPending) return false;
+  out = gDeath;
+  gDeathPending = false;
+  return true;
+}
+
+}  // namespace dog::app

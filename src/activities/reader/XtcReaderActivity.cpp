@@ -37,6 +37,7 @@
 #include "activities/util/ConfirmationActivity.h"
 #include "components/UITheme.h"
 #include "components/themes/lyra/LyraCarouselTheme.h"
+#include "dog/DogCompanion.h"
 #include "fontIds.h"
 #include "util/BookCacheUtils.h"
 
@@ -170,6 +171,8 @@ void XtcReaderActivity::onExit() {
     LOG_ERR("XTR", "Failed to flush debounced reader progress on exit");
   }
   pluginEvents.exit(getCurrentBookPath(), getScreenshotInfo().progressPercent);
+  dog::app::readerClosed();
+  dog::app::flush();
 
   APP_STATE.readerActivityLoadCount = 0;
   APP_STATE.saveToFile();
@@ -829,6 +832,7 @@ void XtcReaderActivity::setBookCompleted(const bool isCompleted) {
       stats.finishedDate = now.date;
     }
   }
+  if (isCompleted) dog::app::bookCompleted(xtc->getPath());
 
   const bool saved = stats.save(xtc->getCachePath());
   if (saved) pendingSync.mark(xtc->getPath(), SyncPending::STATS_BIT);
@@ -1437,6 +1441,7 @@ void XtcReaderActivity::renderPage(const uint32_t pageToRender) {
         })) {
       pluginEvents.rendered(xtc->getPageCount() ? static_cast<int>((pageToRender + 1ULL) * 10000 / xtc->getPageCount())
                                                 : 0);
+      dog::app::notePageShown(xtc->getPath(), static_cast<uint32_t>(pageToRender));
       return;
     }
 
@@ -1477,6 +1482,7 @@ void XtcReaderActivity::renderPage(const uint32_t pageToRender) {
     renderer.cleanupGrayscaleWithFrameBuffer();
     pluginEvents.rendered(xtc->getPageCount() ? static_cast<int>((pageToRender + 1ULL) * 10000 / xtc->getPageCount())
                                               : 0);
+    dog::app::notePageShown(xtc->getPath(), static_cast<uint32_t>(pageToRender));
     return;
   }
 
@@ -1541,6 +1547,7 @@ void XtcReaderActivity::renderPage(const uint32_t pageToRender) {
   ReaderUtils::displayWithRefreshCycle(renderer, pagesUntilFullRefresh);
   pluginEvents.rendered(xtc->getPageCount() ? static_cast<int>((pageToRender + 1ULL) * 10000 / xtc->getPageCount())
                                             : 0);
+  dog::app::notePageShown(xtc->getPath(), static_cast<uint32_t>(pageToRender));
 }
 
 bool XtcReaderActivity::saveProgress(const uint32_t page) {

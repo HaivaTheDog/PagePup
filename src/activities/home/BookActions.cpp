@@ -31,6 +31,7 @@
 #include "activities/reader/EpubReaderActivity.h"
 #include "activities/reader/GlobalReadingStats.h"
 #include "components/UITheme.h"
+#include "dog/DogCompanion.h"
 #include "fontIds.h"
 #include "sync/BookSyncFile.h"
 #include "sync/SyncPending.h"
@@ -340,6 +341,7 @@ bool toggleBookCompleted(const std::string& fullPath, const std::string& display
   // Changing completion status does not open a book. The reader adds it to
   // recents if it is opened again after being marked unfinished.
   if (SETTINGS.removeReadBooksFromRecents && completed) RECENT_BOOKS.removeByPath(fullPath);
+  if (completed) dog::app::bookCompleted(fullPath);
 
   if (isEpub && completed && SETTINGS.moveFinishedToReadFolder && fullPath.rfind("/Read/", 0) != 0) {
     // This EPUB has not been opened by the reader, so getTitle()/getAuthor()

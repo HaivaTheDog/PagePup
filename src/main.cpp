@@ -131,6 +131,7 @@ inline esp_sleep_wakeup_cause_t esp_sleep_get_wakeup_cause() { return ESP_SLEEP_
 #include "simulator/SimulatorHomeKeyInput.h"
 #include "simulator/SimulatorSmokeTest.h"
 #endif
+#include "dog/DogCompanion.h"
 #include "util/BatteryDiagnosticLog.h"
 #include "util/ButtonNavigator.h"
 #include "util/ButtonShortcutController.h"
@@ -1250,6 +1251,7 @@ void enterDeepSleep(bool fromTimeout) {
   deepSleepInProgress = true;
   [[maybe_unused]] const bool monochromeSleepFrame = activityManager.goToSleep(fromTimeout);
   trustedtime::note();
+  dog::app::flush();
   // Reader exit may already have saved this state. Save after the sleep screen
   // appears, skipping an unchanged snapshot while still retrying failed saves.
   APP_STATE.saveToFile();
@@ -1621,6 +1623,8 @@ void setup() {
   pluginevents::refreshSubscriptions();
   Storage.installDateTimeCallback(&SETTINGS.clockUtcOffsetQ);
   APP_STATE.loadFromFile();
+  // After trustedtime::init() and the SD card: apply decay since last run.
+  dog::app::begin();
 #ifdef SIMULATOR
   prepareSimulatorSmokeState();
 #endif

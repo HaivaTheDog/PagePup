@@ -25,6 +25,7 @@
 #include "SdCardFontSystem.h"
 #include "activities/boot_sleep/SleepCoverAssets.h"
 #include "components/UITheme.h"
+#include "dog/DogCompanion.h"
 #include "fontIds.h"
 
 namespace {
@@ -187,6 +188,8 @@ void TxtReaderActivity::onExit() {
     LOG_ERR("TRS", "Failed to flush debounced reader progress on exit");
   }
   pluginEvents.exit(getCurrentBookPath(), getScreenshotInfo().progressPercent);
+  dog::app::readerClosed();
+  dog::app::flush();
 
   // Reset orientation back to portrait for the rest of the UI
   renderer.setOrientation(GfxRenderer::Orientation::Portrait);
@@ -918,6 +921,7 @@ void TxtReaderActivity::renderPage() {
     ReaderUtils::renderAntiAliased(renderer, [&renderLines]() { renderLines(); });
   }
   pluginEvents.rendered(totalPages > 0 ? static_cast<int>((currentPage + 1LL) * 10000 / totalPages) : 0);
+  if (txt) dog::app::notePageShown(txt->getPath(), static_cast<uint32_t>(currentPage));
   // scope destructor clears font cache via FontCacheManager
 }
 

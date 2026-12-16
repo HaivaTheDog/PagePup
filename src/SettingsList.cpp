@@ -324,6 +324,8 @@ void forEachBaseSetting(SettingVisitor visitor, void* context) {
                           "removeReadBooksFromRecents", StrId::STR_CAT_SYSTEM));
   add(SettingInfo::Toggle(StrId::STR_MOVE_FINISHED_TO_READ, &CrossPointSettings::moveFinishedToReadFolder,
                           "moveFinishedToReadFolder", StrId::STR_CAT_SYSTEM));
+  add(SettingInfo::Toggle(StrId::STR_DOG_COMPANION, &CrossPointSettings::dogCompanion, "dogCompanion",
+                          StrId::STR_CAT_SYSTEM));
   add(SettingInfo::Toggle(StrId::STR_AUTO_BACKUP_STATS, &CrossPointSettings::autoBackupStats, "autoBackupStats",
                           StrId::STR_CAT_SYSTEM));
   // Persisted and available to the web settings API, but category-less because
