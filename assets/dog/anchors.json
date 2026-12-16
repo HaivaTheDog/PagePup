@@ -1,0 +1,62 @@
+{
+  "husky_puppy": {
+    "neck": [
+      39,
+      41
+    ],
+    "head": [
+      40,
+      29
+    ]
+  },
+  "husky_adult": {
+    "neck": [
+      45,
+      29
+    ],
+    "head": [
+      47,
+      15
+    ]
+  },
+  "husky_senior": {
+    "neck": [
+      45,
+      34
+    ],
+    "head": [
+      47,
+      20
+    ]
+  },
+  "newfoundland_puppy": {
+    "neck": [
+      39,
+      41
+    ],
+    "head": [
+      40,
+      29
+    ]
+  },
+  "newfoundland_adult": {
+    "neck": [
+      45,
+      29
+    ],
+    "head": [
+      47,
+      15
+    ]
+  },
+  "newfoundland_senior": {
+    "neck": [
+      45,
+      34
+    ],
+    "head": [
+      47,
+      20
+    ]
+  }
+}

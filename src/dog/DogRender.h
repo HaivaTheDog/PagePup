@@ -1,0 +1,28 @@
+#pragma once
+
+#include "DogSprites.h"
+#include "DogState.h"
+
+class GfxRenderer;
+
+// Drawing helpers for the dog companion. All art is native-size 1-bit and is
+// scaled by an integer factor (2 on the X3) with one fillRect per pixel.
+namespace dog::render {
+
+constexpr int kDefaultScale = 2;
+
+// Draws only the sprite's opaque pixels; transparent pixels keep the screen.
+void drawSprite(const GfxRenderer& renderer, const sprites::Sprite& sprite, int x, int y, int scale = kDefaultScale);
+
+// The full dog scene (comfort layer, dog, wearable, toy, mood or sitter badge)
+// with its top-left at (x, y). Size: sceneWidth(scale) x sceneHeight(scale).
+void drawScene(const GfxRenderer& renderer, const DogState& state, int x, int y, int scale = kDefaultScale);
+constexpr int sceneWidth(const int scale = kDefaultScale) { return sprites::kSceneWidth * scale; }
+constexpr int sceneHeight(const int scale = kDefaultScale) { return sprites::kSceneHeight * scale; }
+
+// Item art for menus (Backpack, loot popup); nullptr for Item::None.
+const sprites::Sprite* itemSprite(Item item);
+const sprites::Sprite& breedIcon(Breed breed);
+const sprites::Sprite* moodBadge(Mood mood);
+
+}  // namespace dog::render
