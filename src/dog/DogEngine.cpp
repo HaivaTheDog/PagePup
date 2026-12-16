@@ -131,14 +131,26 @@ void adopt(DogState& s, const Breed breed, const uint8_t nameIndex, const uint32
   s.hasDog = true;
   s.breed = breed;
   s.nameIndex = static_cast<uint8_t>(nameIndex % kNameCount);
-  s.hungerSeconds = pointsToSeconds(kAdoptStartPoints);
-  s.happinessSeconds = pointsToSeconds(kAdoptStartPoints);
+  const uint8_t start = isPetRock(breed) ? kStatMaxPoints : kAdoptStartPoints;
+  s.hungerSeconds = pointsToSeconds(start);
+  s.happinessSeconds = pointsToSeconds(start);
   s.birthTime = now;
   s.lastTickTime = now;
   s.needsResync = (now == 0);
 }
 
-Breed rollBreed(const uint32_t roll) { return static_cast<Breed>(roll % kBreedCount); }
+Breed rollBreed(const uint32_t roll) {
+  if (roll % kChameleonOdds == 0) return Breed::Chameleon;
+  return static_cast<Breed>((roll / kChameleonOdds) % kDogBreedCount);
+}
+
+bool petRockDue(const uint32_t* deathTimes, const uint8_t deathCount, const uint32_t newestRetirement) {
+  if (deathCount < kPetRockDeaths) return false;
+  for (uint8_t i = 0; i < kPetRockDeaths; ++i) {
+    if (deathTimes[i] <= newestRetirement) return false;
+  }
+  return true;
+}
 
 uint8_t rollName(const uint32_t roll) { return static_cast<uint8_t>(roll % kNameCount); }
 
@@ -154,6 +166,14 @@ TickOutcome tick(DogState& s, const uint32_t now) {
     s.needsResync = false;
     s.lastTickTime = now;
     if (s.birthTime == 0) s.birthTime = now;
+    return out;
+  }
+  if (isPetRock(s.breed)) {
+    // Rocks are low-maintenance: always full, always content.
+    s.lastTickTime = now;
+    s.hungerSeconds = kStatMaxSeconds;
+    s.happinessSeconds = kStatMaxSeconds;
+    s.starvingSeconds = 0;
     return out;
   }
   if (s.sitter) {
@@ -189,7 +209,7 @@ TickOutcome tick(DogState& s, const uint32_t now) {
   return out;
 }
 
-bool canRetire(const DogState& s) { return s.hasDog && stageOf(s) == Stage::Senior; }
+bool canRetire(const DogState& s) { return s.hasDog && (isPetRock(s.breed) || stageOf(s) == Stage::Senior); }
 
 MemorialRecord retire(DogState& s, const uint32_t now) {
   const MemorialRecord record = makeRecord(s, MemorialKind::Retired, now);

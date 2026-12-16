@@ -3,6 +3,7 @@
 ### Added
 
 - Adopt a virtual dog (Husky or Newfoundland) from `Dog` on Home. Reading new pages earns biscuits to feed, treat, and play with it, and finishing a book finds an item for its backpack. The dog grows from puppy to senior as you read, can be retired to the Good Dogs hall, and is lost after five days without food. A pet sitter pauses everything while you're away. Turn the dog off in `Settings > System > Dog Companion`.
+- Adopt a Dalmatian, Corgi or Golden Retriever too, or, one time in 100, a chameleon. Lose three dogs in a row and the shelter hands you a pet rock that never gets hungry and can retire whenever you like. The Dog screen now shows a cozy room whose window follows day and night.
 
 ## [v2.0.0] - 2026-11-24
 

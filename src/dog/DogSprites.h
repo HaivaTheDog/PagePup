@@ -18,7 +18,7 @@ struct DogAnchors {
   uint8_t neckX, neckY, headX, headY;
 };
 
-constexpr uint8_t kDogBreeds = 2;
+constexpr uint8_t kDogBreeds = 7;
 constexpr uint8_t kDogStages = 3;
 constexpr uint8_t kWearableSizes = 2;
 constexpr uint8_t kDogWidth = 64;
@@ -29,6 +29,10 @@ constexpr uint8_t kSceneHeight = 64;
 // [breed * kDogStages + stage]
 extern const Sprite* const kDogTable[];
 extern const DogAnchors kDogAnchorTable[];
+// [breed]: small head icon for memorial lists
+extern const Sprite* const kBreedIconTable[];
+// [0 = day, 1 = night]: room drawn behind the whole scene
+extern const Sprite* const kRoomTable[];
 // [toy index 0-3]
 extern const Sprite* const kToyTable[];
 // [wearable index * kWearableSizes + size] (size 0 = small/puppy, 1 = large)
@@ -43,8 +47,6 @@ extern const Sprite kIconMoodHappy;
 extern const Sprite kIconMoodHungry;
 extern const Sprite kIconMoodSad;
 extern const Sprite kIconSitter;
-extern const Sprite kIconBreedHusky;
-extern const Sprite kIconBreedNewfoundland;
 extern const Sprite kIconHeadstone;
 extern const Sprite kIconPortrait;
 extern const Sprite kIconEmptySlot;

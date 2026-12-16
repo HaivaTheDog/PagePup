@@ -32,19 +32,44 @@ const char* itemName(const Item item) {
 }
 
 const char* breedName(const dog::Breed breed) {
-  return breed == dog::Breed::Newfoundland ? tr(STR_DOG_BREED_NEWFOUNDLAND) : tr(STR_DOG_BREED_HUSKY);
+  switch (breed) {
+    case dog::Breed::Husky:
+      return tr(STR_DOG_BREED_HUSKY);
+    case dog::Breed::Newfoundland:
+      return tr(STR_DOG_BREED_NEWFOUNDLAND);
+    case dog::Breed::Dalmatian:
+      return tr(STR_DOG_BREED_DALMATIAN);
+    case dog::Breed::Corgi:
+      return tr(STR_DOG_BREED_CORGI);
+    case dog::Breed::GoldenRetriever:
+      return tr(STR_DOG_BREED_GOLDEN_RETRIEVER);
+    case dog::Breed::Chameleon:
+      return tr(STR_DOG_BREED_CHAMELEON);
+    case dog::Breed::PetRock:
+      return tr(STR_DOG_BREED_PET_ROCK);
+  }
+  return tr(STR_DOG_BREED_HUSKY);
 }
 
-const char* stageName(const dog::Stage stage) {
+const char* stageName(const dog::Breed breed, const dog::Stage stage) {
   switch (stage) {
     case dog::Stage::Puppy:
-      return tr(STR_DOG_STAGE_PUPPY);
+      return breed == dog::Breed::Chameleon ? tr(STR_DOG_STAGE_HATCHLING) : tr(STR_DOG_STAGE_PUPPY);
     case dog::Stage::Adult:
       return tr(STR_DOG_STAGE_ADULT);
     case dog::Stage::Senior:
       return tr(STR_DOG_STAGE_SENIOR);
   }
   return "";
+}
+
+// "Puppy Husky", "Senior Chameleon", or just "Pet Rock" (rocks don't age visibly).
+void describe(const dog::Breed breed, const dog::Stage stage, char* buf, const size_t size) {
+  if (dog::isPetRock(breed)) {
+    snprintf(buf, size, "%s", breedName(breed));
+  } else {
+    snprintf(buf, size, "%s %s", stageName(breed, stage), breedName(breed));
+  }
 }
 
 const char* moodName(const dog::Mood mood) {
@@ -172,7 +197,7 @@ void DogActivity::enterMode(const Mode next) {
 }
 
 void DogActivity::startAdoption() {
-  adoptBreed = dog::rollBreed(dog::app::random32());
+  adoptBreed = dog::app::nextAdoptionBreed();
   adoptName = dog::rollName(dog::app::random32());
   enterMode(Mode::Adopt);
 }
@@ -501,8 +526,10 @@ void DogActivity::rowLabel(const int index, char* buf, const size_t size) const 
       const int slot = index - memorialPageTop;
       if (memorialPageTop < 0 || slot < 0 || slot >= memorialPageCount) return;
       const dog::MemorialRecord& r = memorialPage[slot];
-      snprintf(buf, size, tr(STR_DOG_MEMORIAL_FORMAT), dog::dogName(r.nameIndex), breedName(r.breed),
-               stageName(r.finalStage), static_cast<unsigned>(r.daysLived), static_cast<unsigned long>(r.totalPages));
+      char kind[48];
+      describe(r.breed, r.finalStage, kind, sizeof(kind));
+      snprintf(buf, size, tr(STR_DOG_MEMORIAL_FORMAT), dog::dogName(r.nameIndex), kind,
+               static_cast<unsigned>(r.daysLived), static_cast<unsigned long>(r.totalPages));
       return;
     }
     case Mode::Notice:
@@ -515,7 +542,7 @@ void DogActivity::drawRows(const int x, int y, const int width, const int bottom
   const int lineHeight = renderer.getLineHeight(UI_10_FONT_ID);
   const int rowHeight = lineHeight + 12;
   const bool memorial = mode == Mode::Memorial;
-  const int iconSpace = memorial ? 2 * 12 + 8 : 0;  // breed icon at 2x
+  const int iconSpace = memorial ? 2 * dog::render::breedIcon(dog::Breed::Husky).width + 8 : 0;  // icon at 2x
   const int visible = std::max(1, (bottom - y) / rowHeight);
   const int first = std::clamp(selected - visible + 1, 0, std::max(0, count - visible));
   char label[160];
@@ -539,13 +566,15 @@ int DogActivity::drawDogPanel(int y) const {
   const dog::DogState& s = state();
   const int width = renderer.getScreenWidth();
   const int sceneW = dog::render::sceneWidth(kSceneScale);
-  dog::render::drawScene(renderer, s, (width - sceneW) / 2, y, kSceneScale);
+  dog::render::drawScene(renderer, s, (width - sceneW) / 2, y, kSceneScale,
+                         dog::app::isNight() ? dog::render::Room::Night : dog::render::Room::Day);
   y += dog::render::sceneHeight(kSceneScale) + 8;
 
   const int lineHeight = renderer.getLineHeight(UI_10_FONT_ID);
   char line[160];
-  snprintf(line, sizeof(line), "%s %s  -  %s", stageName(dog::stageOf(s)), breedName(s.breed),
-           s.sitter ? tr(STR_DOG_WITH_SITTER) : moodName(dog::moodOf(s)));
+  char kind[48];
+  describe(s.breed, dog::stageOf(s), kind, sizeof(kind));
+  snprintf(line, sizeof(line), "%s  -  %s", kind, s.sitter ? tr(STR_DOG_WITH_SITTER) : moodName(dog::moodOf(s)));
   renderer.drawCenteredText(UI_10_FONT_ID, y, line);
   y += lineHeight + 4;
   snprintf(line, sizeof(line), tr(STR_DOG_STATS_FORMAT), static_cast<unsigned>(dog::hungerPoints(s)),
@@ -572,16 +601,20 @@ int DogActivity::drawAdoptPanel(int y) const {
   dog::adopt(preview, adoptBreed, adoptName, 1);
   const int width = renderer.getScreenWidth();
   const int sceneW = dog::render::sceneWidth(kSceneScale);
-  dog::render::drawScene(renderer, preview, (width - sceneW) / 2, y, kSceneScale);
+  dog::render::drawScene(renderer, preview, (width - sceneW) / 2, y, kSceneScale,
+                         dog::app::isNight() ? dog::render::Room::Night : dog::render::Room::Day);
   y += dog::render::sceneHeight(kSceneScale) + 8;
   const int lineHeight = renderer.getLineHeight(UI_10_FONT_ID);
   renderer.drawCenteredText(UI_12_FONT_ID, y, dog::dogName(adoptName), true, EpdFontFamily::BOLD);
   y += renderer.getLineHeight(UI_12_FONT_ID) + 4;
   char line[96];
-  snprintf(line, sizeof(line), "%s %s", tr(STR_DOG_STAGE_PUPPY), breedName(adoptBreed));
+  describe(adoptBreed, dog::Stage::Puppy, line, sizeof(line));
   renderer.drawCenteredText(UI_10_FONT_ID, y, line);
   y += lineHeight + 4;
-  renderer.drawCenteredText(UI_10_FONT_ID, y, tr(STR_DOG_ADOPT_PROMPT));
+  const char* prompt = tr(STR_DOG_ADOPT_PROMPT);
+  if (adoptBreed == dog::Breed::PetRock) prompt = tr(STR_DOG_ADOPT_ROCK);
+  if (adoptBreed == dog::Breed::Chameleon) prompt = tr(STR_DOG_ADOPT_CHAMELEON);
+  renderer.drawCenteredText(UI_10_FONT_ID, y, prompt);
   return y + lineHeight + 12;
 }
 

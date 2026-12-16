@@ -16,7 +16,12 @@ namespace dog {
 // Starts a new dog. Inventory and ledgers are kept (death already wiped the
 // inventory; retirement intentionally keeps it).
 void adopt(DogState& s, Breed breed, uint8_t nameIndex, uint32_t now);
+// A dog breed, or a chameleon one time in kChameleonOdds.
 Breed rollBreed(uint32_t roll);
+// True when the newest kPetRockDeaths cemetery entries are all newer than the
+// newest retirement: the next adoption is a pet rock. `deathTimes` is newest
+// first; `newestRetirement` is 0 when nobody has retired.
+bool petRockDue(const uint32_t* deathTimes, uint8_t deathCount, uint32_t newestRetirement);
 uint8_t rollName(uint32_t roll);
 // A different name than `current`.
 uint8_t rerollName(uint8_t current, uint32_t roll);
@@ -27,6 +32,7 @@ struct TickOutcome {
 };
 
 // Applies decay up to `now`. With now == 0 (untrusted clock) nothing changes.
+// A pet rock never gets hungry or sad and never dies.
 // While the pet sitter is on, time passes without any effect. On death the
 // active dog, biscuits and all items are wiped and the record is returned for
 // the cemetery.

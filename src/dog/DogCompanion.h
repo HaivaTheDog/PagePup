@@ -44,4 +44,11 @@ bool takeDeathAnnouncement(MemorialRecord& out);
 
 uint32_t random32();
 
+// The breed for the next adoption: a pet rock after kPetRockDeaths deaths in a
+// row, otherwise a random roll (with the rare chameleon). Reads the memorial
+// files; call from the main loop, not during render.
+Breed nextAdoptionBreed();
+// Local 20:00-06:00 by the clock offset in Settings; false when untrusted.
+bool isNight();
+
 }  // namespace dog::app

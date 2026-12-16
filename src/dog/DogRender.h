@@ -14,9 +14,14 @@ constexpr int kDefaultScale = 2;
 // Draws only the sprite's opaque pixels; transparent pixels keep the screen.
 void drawSprite(const GfxRenderer& renderer, const sprites::Sprite& sprite, int x, int y, int scale = kDefaultScale);
 
-// The full dog scene (comfort layer, dog, wearable, toy, mood or sitter badge)
-// with its top-left at (x, y). Size: sceneWidth(scale) x sceneHeight(scale).
-void drawScene(const GfxRenderer& renderer, const DogState& state, int x, int y, int scale = kDefaultScale);
+// Optional room behind the scene. The Home card leaves it out so the small
+// dog stays readable.
+enum class Room : uint8_t { None, Day, Night };
+
+// The full dog scene (room, comfort layer, dog, wearable, toy, mood or sitter
+// badge) with its top-left at (x, y). Size: sceneWidth(scale) x sceneHeight(scale).
+void drawScene(const GfxRenderer& renderer, const DogState& state, int x, int y, int scale = kDefaultScale,
+               Room room = Room::None);
 constexpr int sceneWidth(const int scale = kDefaultScale) { return sprites::kSceneWidth * scale; }
 constexpr int sceneHeight(const int scale = kDefaultScale) { return sprites::kSceneHeight * scale; }
 

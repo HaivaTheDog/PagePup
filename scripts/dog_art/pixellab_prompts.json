@@ -417,5 +417,448 @@
    "name": "1-bit"
   },
   "seed": 9
+ },
+ "chameleon_adult": {
+  "description": "side view, full body, facing right, adult chameleon lizard, curled spiral tail, bumpy crest on the head, big round turret eye, gripping feet, simple bold black outline, 1-bit black and white pixel art, cute game sprite, no shading, flat",
+  "image_size": {
+   "width": 64,
+   "height": 64
+  },
+  "no_background": true,
+  "target_palette": {
+   "colors": [
+    "#000000",
+    "#ffffff"
+   ],
+   "name": "1-bit"
+  },
+  "seed": 7,
+  "style_image": "assets/dog/dogs/husky_adult.png",
+  "style_options": {
+   "color_palette": false,
+   "outline": true,
+   "detail": true,
+   "shading": true
+  }
+ },
+ "chameleon_puppy": {
+  "description": "side view, full body, facing right, tiny cute baby hatchling chameleon lizard, curled spiral tail, bumpy crest on the head, big round turret eye, gripping feet, chubby, big eye, simple bold black outline, 1-bit black and white pixel art, cute game sprite, no shading, flat",
+  "image_size": {
+   "width": 64,
+   "height": 64
+  },
+  "no_background": true,
+  "target_palette": {
+   "colors": [
+    "#000000",
+    "#ffffff"
+   ],
+   "name": "1-bit"
+  },
+  "seed": 7,
+  "style_image": "assets/dog/dogs/husky_adult.png",
+  "style_options": {
+   "color_palette": false,
+   "outline": true,
+   "detail": true,
+   "shading": true
+  }
+ },
+ "chameleon_senior": {
+  "description": "side view, full body, facing right, old wise elderly chameleon lizard, curled spiral tail, bumpy crest on the head, big round turret eye, gripping feet, wrinkly, droopy eyelid, little beard of scales, simple bold black outline, 1-bit black and white pixel art, cute game sprite, no shading, flat",
+  "image_size": {
+   "width": 64,
+   "height": 64
+  },
+  "no_background": true,
+  "target_palette": {
+   "colors": [
+    "#000000",
+    "#ffffff"
+   ],
+   "name": "1-bit"
+  },
+  "seed": 7,
+  "style_image": "assets/dog/dogs/husky_adult.png",
+  "style_options": {
+   "color_palette": false,
+   "outline": true,
+   "detail": true,
+   "shading": true
+  }
+ },
+ "corgi_adult": {
+  "description": "side view, standing on all four legs, full body, facing right, adult, pembroke welsh corgi dog, long body, very short legs, big upright pointed ears, fluffy rump, white chest and muzzle, darker back, simple bold black outline, 1-bit black and white pixel art, cute game sprite, no shading, flat",
+  "image_size": {
+   "width": 64,
+   "height": 64
+  },
+  "no_background": true,
+  "target_palette": {
+   "colors": [
+    "#000000",
+    "#ffffff"
+   ],
+   "name": "1-bit"
+  },
+  "seed": 7,
+  "style_image": "assets/dog/dogs/husky_adult.png",
+  "style_options": {
+   "color_palette": false,
+   "outline": true,
+   "detail": true,
+   "shading": true
+  }
+ },
+ "corgi_puppy": {
+  "description": "side view, standing on all four legs, full body, facing right, small cute puppy, chubby round body, short stubby legs, big head, big eyes, pembroke welsh corgi dog, long body, very short legs, big upright pointed ears, fluffy rump, white chest and muzzle, darker back, simple bold black outline, 1-bit black and white pixel art, cute game sprite, no shading, flat",
+  "image_size": {
+   "width": 64,
+   "height": 64
+  },
+  "no_background": true,
+  "target_palette": {
+   "colors": [
+    "#000000",
+    "#ffffff"
+   ],
+   "name": "1-bit"
+  },
+  "seed": 7,
+  "style_image": "assets/dog/dogs/husky_adult.png",
+  "style_options": {
+   "color_palette": false,
+   "outline": true,
+   "detail": true,
+   "shading": true
+  }
+ },
+ "corgi_senior": {
+  "description": "side view, standing on all four legs, full body, facing right, very old elderly, head held slightly low, grey white muzzle and eyebrows, droopy sleepy eyes, tail hanging low, pembroke welsh corgi dog, long body, very short legs, big upright pointed ears, fluffy rump, white chest and muzzle, darker back, simple bold black outline, 1-bit black and white pixel art, cute game sprite, no shading, flat",
+  "image_size": {
+   "width": 64,
+   "height": 64
+  },
+  "no_background": true,
+  "target_palette": {
+   "colors": [
+    "#000000",
+    "#ffffff"
+   ],
+   "name": "1-bit"
+  },
+  "seed": 7,
+  "style_image": "assets/dog/dogs/husky_adult.png",
+  "style_options": {
+   "color_palette": false,
+   "outline": true,
+   "detail": true,
+   "shading": true
+  }
+ },
+ "dalmatian_adult": {
+  "description": "side view, standing on all four legs, full body, facing right, adult, dalmatian dog, white coat covered in bold round black spots, black spotted ears, thin long tail, simple bold black outline, 1-bit black and white pixel art, cute game sprite, no shading, flat",
+  "image_size": {
+   "width": 64,
+   "height": 64
+  },
+  "no_background": true,
+  "target_palette": {
+   "colors": [
+    "#000000",
+    "#ffffff"
+   ],
+   "name": "1-bit"
+  },
+  "seed": 7,
+  "style_image": "assets/dog/dogs/husky_adult.png",
+  "style_options": {
+   "color_palette": false,
+   "outline": true,
+   "detail": true,
+   "shading": true
+  }
+ },
+ "dalmatian_puppy": {
+  "description": "side view, standing on all four legs, full body, facing right, small cute puppy, chubby round body, short stubby legs, big head, big eyes, dalmatian dog, white coat covered in bold round black spots, black spotted ears, thin long tail, simple bold black outline, 1-bit black and white pixel art, cute game sprite, no shading, flat",
+  "image_size": {
+   "width": 64,
+   "height": 64
+  },
+  "no_background": true,
+  "target_palette": {
+   "colors": [
+    "#000000",
+    "#ffffff"
+   ],
+   "name": "1-bit"
+  },
+  "seed": 7,
+  "style_image": "assets/dog/dogs/husky_adult.png",
+  "style_options": {
+   "color_palette": false,
+   "outline": true,
+   "detail": true,
+   "shading": true
+  }
+ },
+ "dalmatian_senior": {
+  "description": "side view, standing on all four legs, full body, facing right, very old elderly, head held slightly low, grey white muzzle and eyebrows, droopy sleepy eyes, tail hanging low, dalmatian dog, white coat covered in bold round black spots, black spotted ears, thin long tail, simple bold black outline, 1-bit black and white pixel art, cute game sprite, no shading, flat",
+  "image_size": {
+   "width": 64,
+   "height": 64
+  },
+  "no_background": true,
+  "target_palette": {
+   "colors": [
+    "#000000",
+    "#ffffff"
+   ],
+   "name": "1-bit"
+  },
+  "seed": 7,
+  "style_image": "assets/dog/dogs/husky_adult.png",
+  "style_options": {
+   "color_palette": false,
+   "outline": true,
+   "detail": true,
+   "shading": true
+  }
+ },
+ "golden_retriever_adult": {
+  "description": "side view, standing on all four legs, full body, facing right, adult, golden retriever dog, mostly light white coat with feathered fur on legs and tail, floppy ears, friendly smile, simple bold black outline, 1-bit black and white pixel art, cute game sprite, no shading, flat",
+  "image_size": {
+   "width": 64,
+   "height": 64
+  },
+  "no_background": true,
+  "target_palette": {
+   "colors": [
+    "#000000",
+    "#ffffff"
+   ],
+   "name": "1-bit"
+  },
+  "seed": 7,
+  "style_image": "assets/dog/dogs/husky_adult.png",
+  "style_options": {
+   "color_palette": false,
+   "outline": true,
+   "detail": true,
+   "shading": true
+  }
+ },
+ "golden_retriever_puppy": {
+  "description": "side view, standing on all four legs, full body, facing right, small cute puppy, chubby round body, short stubby legs, big head, big eyes, golden retriever dog, mostly light white coat with feathered fur on legs and tail, floppy ears, friendly smile, simple bold black outline, 1-bit black and white pixel art, cute game sprite, no shading, flat",
+  "image_size": {
+   "width": 64,
+   "height": 64
+  },
+  "no_background": true,
+  "target_palette": {
+   "colors": [
+    "#000000",
+    "#ffffff"
+   ],
+   "name": "1-bit"
+  },
+  "seed": 7,
+  "style_image": "assets/dog/dogs/husky_adult.png",
+  "style_options": {
+   "color_palette": false,
+   "outline": true,
+   "detail": true,
+   "shading": true
+  }
+ },
+ "golden_retriever_senior": {
+  "description": "side view, standing on all four legs, full body, facing right, very old elderly, head held slightly low, grey white muzzle and eyebrows, droopy sleepy eyes, tail hanging low, golden retriever dog, mostly light white coat with feathered fur on legs and tail, floppy ears, friendly smile, simple bold black outline, 1-bit black and white pixel art, cute game sprite, no shading, flat",
+  "image_size": {
+   "width": 64,
+   "height": 64
+  },
+  "no_background": true,
+  "target_palette": {
+   "colors": [
+    "#000000",
+    "#ffffff"
+   ],
+   "name": "1-bit"
+  },
+  "seed": 7,
+  "style_image": "assets/dog/dogs/husky_adult.png",
+  "style_options": {
+   "color_palette": false,
+   "outline": true,
+   "detail": true,
+   "shading": true
+  }
+ },
+ "icon_breed_chameleon": {
+  "description": "small head portrait icon facing right, chameleon lizard, bold black outline, 1-bit black and white pixel art icon, flat",
+  "image_size": {
+   "width": 16,
+   "height": 16
+  },
+  "no_background": true,
+  "target_palette": {
+   "colors": [
+    "#000000",
+    "#ffffff"
+   ],
+   "name": "1-bit"
+  },
+  "seed": 5
+ },
+ "icon_breed_corgi": {
+  "description": "small head portrait icon facing right, corgi dog with big ears, bold black outline, 1-bit black and white pixel art icon, flat",
+  "image_size": {
+   "width": 16,
+   "height": 16
+  },
+  "no_background": true,
+  "target_palette": {
+   "colors": [
+    "#000000",
+    "#ffffff"
+   ],
+   "name": "1-bit"
+  },
+  "seed": 5
+ },
+ "icon_breed_dalmatian": {
+  "description": "small head portrait icon facing right, spotted dalmatian dog, bold black outline, 1-bit black and white pixel art icon, flat",
+  "image_size": {
+   "width": 16,
+   "height": 16
+  },
+  "no_background": true,
+  "target_palette": {
+   "colors": [
+    "#000000",
+    "#ffffff"
+   ],
+   "name": "1-bit"
+  },
+  "seed": 5
+ },
+ "icon_breed_golden_retriever": {
+  "description": "small head portrait icon facing right, golden retriever dog, bold black outline, 1-bit black and white pixel art icon, flat",
+  "image_size": {
+   "width": 16,
+   "height": 16
+  },
+  "no_background": true,
+  "target_palette": {
+   "colors": [
+    "#000000",
+    "#ffffff"
+   ],
+   "name": "1-bit"
+  },
+  "seed": 5
+ },
+ "icon_breed_husky": {
+  "description": "small head portrait icon facing right, siberian husky dog, bold black outline, 1-bit black and white pixel art icon, flat",
+  "image_size": {
+   "width": 16,
+   "height": 16
+  },
+  "no_background": true,
+  "target_palette": {
+   "colors": [
+    "#000000",
+    "#ffffff"
+   ],
+   "name": "1-bit"
+  },
+  "seed": 5
+ },
+ "icon_breed_newfoundland": {
+  "description": "small head portrait icon facing right, black newfoundland dog, bold black outline, 1-bit black and white pixel art icon, flat",
+  "image_size": {
+   "width": 16,
+   "height": 16
+  },
+  "no_background": true,
+  "target_palette": {
+   "colors": [
+    "#000000",
+    "#ffffff"
+   ],
+   "name": "1-bit"
+  },
+  "seed": 5
+ },
+ "icon_breed_rock": {
+  "description": "small head portrait icon facing right, round pet rock with googly eyes, bold black outline, 1-bit black and white pixel art icon, flat",
+  "image_size": {
+   "width": 16,
+   "height": 16
+  },
+  "no_background": true,
+  "target_palette": {
+   "colors": [
+    "#000000",
+    "#ffffff"
+   ],
+   "name": "1-bit"
+  },
+  "seed": 5
+ },
+ "pet_rock": {
+  "description": "a cute round grey pet rock sitting on the ground, two big googly eyes and a small happy smile, a few speckles and cracks, wide and low, filling the lower half of the image, simple bold black outline, 1-bit black and white pixel art, cute game sprite, no shading, flat",
+  "image_size": {
+   "width": 64,
+   "height": 64
+  },
+  "no_background": true,
+  "target_palette": {
+   "colors": [
+    "#000000",
+    "#ffffff"
+   ],
+   "name": "1-bit"
+  },
+  "seed": 7,
+  "style_image": "assets/dog/dogs/husky_adult.png",
+  "style_options": {
+   "color_palette": false,
+   "outline": true,
+   "detail": true,
+   "shading": true
+  }
+ },
+ "room_day": {
+  "description": "cozy room interior background seen from the front, wooden plank floor across the bottom third, back wall with soft wallpaper pattern, a window with curtains on the left showing a sun and a cloud, a small framed paw picture on the right, a potted plant, empty open floor in the middle, light airy simple line art, mostly white, 1-bit black and white pixel art, no shading",
+  "image_size": {
+   "width": 112,
+   "height": 64
+  },
+  "no_background": false,
+  "target_palette": {
+   "colors": [
+    "#000000",
+    "#ffffff"
+   ],
+   "name": "1-bit"
+  },
+  "seed": 3
+ },
+ "room_night": {
+  "description": "cozy room interior background seen from the front, wooden plank floor across the bottom third, back wall with soft wallpaper pattern, a window with curtains on the left showing a crescent moon and stars at night, a small framed paw picture on the right, a potted plant, a glowing lamp, empty open floor in the middle, light airy simple line art, mostly white, 1-bit black and white pixel art, no shading",
+  "image_size": {
+   "width": 112,
+   "height": 64
+  },
+  "no_background": false,
+  "target_palette": {
+   "colors": [
+    "#000000",
+    "#ffffff"
+   ],
+   "name": "1-bit"
+  },
+  "seed": 3
  }
 }

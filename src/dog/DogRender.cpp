@@ -52,7 +52,8 @@ const sprites::Sprite* itemSprite(const Item item) {
 }
 
 const sprites::Sprite& breedIcon(const Breed breed) {
-  return breed == Breed::Newfoundland ? sprites::kIconBreedNewfoundland : sprites::kIconBreedHusky;
+  const uint8_t index = static_cast<uint8_t>(breed);
+  return *sprites::kBreedIconTable[index < sprites::kDogBreeds ? index : 0];
 }
 
 const sprites::Sprite* moodBadge(const Mood mood) {
@@ -70,8 +71,12 @@ const sprites::Sprite* moodBadge(const Mood mood) {
   return nullptr;
 }
 
-void drawScene(const GfxRenderer& renderer, const DogState& state, const int x, const int y, const int scale) {
+void drawScene(const GfxRenderer& renderer, const DogState& state, const int x, const int y, const int scale,
+               const Room room) {
   if (!state.hasDog) return;
+
+  // 0. The room, when asked for.
+  if (room != Room::None) drawSprite(renderer, *sprites::kRoomTable[room == Room::Night ? 1 : 0], x, y, scale);
   const Stage stage = stageOf(state);
   const uint8_t breed = static_cast<uint8_t>(state.breed) % sprites::kDogBreeds;
   const uint8_t dogIndex = breed * sprites::kDogStages + static_cast<uint8_t>(stage);

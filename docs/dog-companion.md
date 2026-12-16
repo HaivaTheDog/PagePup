@@ -148,4 +148,30 @@ Upkeep ≈ 16 biscuits/day.
 | Comfort | bed 14, blanket (`comfort_cozy_blanket2`) 8, bowl 7, banner 0 |
 | Icons | headstone 22, cottage portrait 13, sitter suitcase (`icon_sitter2`) 2 |
 
+| Dalmatian puppy / adult / senior | `dalmatian_puppy` 11, `dalmatian_adult` 2, `dalmatian_senior` 0 |
+| Corgi puppy / adult / senior | `corgi_puppy` 1, `corgi_adult` 1, `corgi_senior` 4 |
+| Golden Retriever puppy / adult / senior | `golden_retriever_puppy` 5, `golden_retriever_adult` 8, `golden_retriever_senior` 0 |
+| Chameleon hatchling / adult / senior | `chameleon_puppy` 9, `chameleon_adult` 0, `chameleon_senior` 3 |
+| Pet rock | `pet_rock` 1 |
+| Breed icons (16x16) | husky 0, newfoundland 0, dalmatian 6, corgi 0, golden 8, chameleon 5, rock 0 |
+| Rooms | hand-composed in 1-bit; the paw picture is cropped from `room_day` 2 |
+
 Candidates for reaction poses later: `husky_puppy` 1 and 6 (tail wagging, mouth open).
+
+## 14. More companions
+
+- **Breeds:** Husky, Newfoundland, Dalmatian, Corgi and Golden Retriever. An adoption
+  rolls one of the five at random.
+- **Chameleon:** one adoption roll in 100 is a chameleon instead ("Hatchling" at the
+  first stage). It follows the normal dog rules.
+- **Pet rock:** if the 3 newest cemetery entries are all newer than the newest
+  retirement (3 deaths in a row), the next adoption is a pet rock. It is always at 100
+  hunger and happiness, never dies, earns biscuits, finds items, wears them, and can
+  retire at any time. Retiring it ends the streak. This is computed from the memorial
+  files, so the save format did not change.
+- Backing out of the adoption screen and coming back rolls again, so a determined
+  player can fish for a breed (or the chameleon). The pet rock cannot be dodged.
+- **Room:** the Dog screen draws a room behind the scene (plank floor, dotted
+  wallpaper, a paw picture, a window). The window shows a sun by day and a moon and
+  stars from 20:00 to 06:00 local time (Settings clock offset). The Home card leaves
+  the room out.

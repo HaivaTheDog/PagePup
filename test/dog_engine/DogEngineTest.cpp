@@ -53,10 +53,53 @@ TEST(DogAdopt, RerollAlwaysChangesName) {
   }
 }
 
-TEST(DogAdopt, BreedRollsCoverBoth) {
-  EXPECT_EQ(rollBreed(0), Breed::Husky);
-  EXPECT_EQ(rollBreed(1), Breed::Newfoundland);
+TEST(DogAdopt, BreedRollsCoverEveryDogAndRarelyAChameleon) {
+  uint32_t counts[kBreedCount] = {};
+  constexpr uint32_t kRolls = 100000;
+  for (uint32_t roll = 0; roll < kRolls; ++roll) ++counts[static_cast<uint8_t>(rollBreed(roll))];
+  for (uint8_t b = 0; b < kDogBreedCount; ++b) EXPECT_GT(counts[b], kRolls / kDogBreedCount * 9 / 10);
+  EXPECT_EQ(counts[static_cast<uint8_t>(Breed::Chameleon)], kRolls / kChameleonOdds);
+  EXPECT_EQ(counts[static_cast<uint8_t>(Breed::PetRock)], 0u);  // never rolled, only earned
   EXPECT_NE(dogName(0), nullptr);
+}
+
+// ---- Pet rock -------------------------------------------------------------
+
+TEST(DogPetRock, DueOnlyAfterThreeDeathsInARow) {
+  const uint32_t deaths[] = {500, 400, 300, 200};
+  EXPECT_FALSE(petRockDue(deaths, 2, 0));    // only two deaths
+  EXPECT_TRUE(petRockDue(deaths, 3, 0));     // three, nobody ever retired
+  EXPECT_TRUE(petRockDue(deaths, 4, 250));   // retirement before the last three
+  EXPECT_FALSE(petRockDue(deaths, 4, 350));  // a retirement broke the streak
+  EXPECT_FALSE(petRockDue(deaths, 3, 600));  // retiring the rock resets it
+}
+
+TEST(DogPetRock, AlwaysFullNeverDiesAndRetiresAnytime) {
+  DogState s{};
+  adopt(s, Breed::PetRock, 0, kT0);
+  EXPECT_EQ(hungerPoints(s), 100);
+  EXPECT_TRUE(canRetire(s));
+  EXPECT_FALSE(tick(s, kT0 + 365 * kDay).died);
+  EXPECT_TRUE(s.hasDog);
+  EXPECT_EQ(hungerPoints(s), 100);
+  EXPECT_EQ(happinessPoints(s), 100);
+  EXPECT_EQ(moodOf(s), Mood::Happy);
+  s.biscuits = 50;
+  EXPECT_EQ(perform(s, CareAction::Feed, kT0 + 365 * kDay), CareResult::TooFull);
+  EXPECT_EQ(s.biscuits, 50);
+}
+
+TEST(DogPetRock, StillWearsItemsAndEarnsBiscuits) {
+  DogState s{};
+  adopt(s, Breed::PetRock, 0, kT0);
+  PageCreditTracker t;
+  EXPECT_EQ(readPages(s, t, 42, 5), 5u);
+  EXPECT_EQ(s.biscuits, 5);
+  EXPECT_EQ(onBookCompleted(s, 42, 0).result, LootResult::Added);
+  EXPECT_TRUE(equipFromBackpack(s, 0));
+  const MemorialRecord r = retire(s, kT0 + kDay);
+  EXPECT_EQ(r.breed, Breed::PetRock);
+  EXPECT_EQ(s.biscuits, 5);  // retirement keeps the wallet
 }
 
 // ---- Decay & death ---------------------------------------------------------

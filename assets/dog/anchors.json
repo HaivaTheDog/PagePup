@@ -1,8 +1,192 @@
 {
-  "husky_puppy": {"neck": [46, 28], "head": [46, 12]},
-  "husky_adult": {"neck": [45, 26], "head": [46, 11]},
-  "husky_senior": {"neck": [47, 30], "head": [49, 10]},
-  "newfoundland_puppy": {"neck": [46, 29], "head": [48, 9]},
-  "newfoundland_adult": {"neck": [46, 28], "head": [48, 9]},
-  "newfoundland_senior": {"neck": [48, 28], "head": [49, 10]}
+ "husky_puppy": {
+  "neck": [
+   46,
+   28
+  ],
+  "head": [
+   46,
+   12
+  ]
+ },
+ "husky_adult": {
+  "neck": [
+   45,
+   26
+  ],
+  "head": [
+   46,
+   11
+  ]
+ },
+ "husky_senior": {
+  "neck": [
+   47,
+   30
+  ],
+  "head": [
+   49,
+   10
+  ]
+ },
+ "newfoundland_puppy": {
+  "neck": [
+   46,
+   29
+  ],
+  "head": [
+   48,
+   9
+  ]
+ },
+ "newfoundland_adult": {
+  "neck": [
+   46,
+   28
+  ],
+  "head": [
+   48,
+   9
+  ]
+ },
+ "newfoundland_senior": {
+  "neck": [
+   48,
+   28
+  ],
+  "head": [
+   49,
+   10
+  ]
+ },
+ "dalmatian_puppy": {
+  "neck": [
+   44,
+   30
+  ],
+  "head": [
+   46,
+   9
+  ]
+ },
+ "dalmatian_adult": {
+  "neck": [
+   45,
+   28
+  ],
+  "head": [
+   48,
+   7
+  ]
+ },
+ "dalmatian_senior": {
+  "neck": [
+   46,
+   26
+  ],
+  "head": [
+   50,
+   10
+  ]
+ },
+ "corgi_puppy": {
+  "neck": [
+   47,
+   30
+  ],
+  "head": [
+   46,
+   12
+  ]
+ },
+ "corgi_adult": {
+  "neck": [
+   46,
+   28
+  ],
+  "head": [
+   46,
+   12
+  ]
+ },
+ "corgi_senior": {
+  "neck": [
+   47,
+   30
+  ],
+  "head": [
+   45,
+   13
+  ]
+ },
+ "golden_retriever_puppy": {
+  "neck": [
+   45,
+   30
+  ],
+  "head": [
+   46,
+   7
+  ]
+ },
+ "golden_retriever_adult": {
+  "neck": [
+   47,
+   23
+  ],
+  "head": [
+   51,
+   8
+  ]
+ },
+ "golden_retriever_senior": {
+  "neck": [
+   45,
+   26
+  ],
+  "head": [
+   48,
+   8
+  ]
+ },
+ "chameleon_puppy": {
+  "neck": [
+   40,
+   28
+  ],
+  "head": [
+   46,
+   9
+  ]
+ },
+ "chameleon_adult": {
+  "neck": [
+   46,
+   26
+  ],
+  "head": [
+   50,
+   11
+  ]
+ },
+ "chameleon_senior": {
+  "neck": [
+   44,
+   24
+  ],
+  "head": [
+   48,
+   6
+  ]
+ },
+ "pet_rock": {
+  "neck": [
+   32,
+   46
+  ],
+  "head": [
+   32,
+   16
+  ]
+ }
 }

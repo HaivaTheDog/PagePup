@@ -6,8 +6,25 @@
 // See docs/dog-companion.md for the agreed rules these numbers encode.
 namespace dog {
 
-enum class Breed : uint8_t { Husky = 0, Newfoundland = 1 };
-constexpr uint8_t kBreedCount = 2;
+// Ids are persisted: append new breeds, never renumber.
+enum class Breed : uint8_t {
+  Husky = 0,
+  Newfoundland = 1,
+  Dalmatian = 2,
+  Corgi = 3,
+  GoldenRetriever = 4,
+  Chameleon = 5,  // rare adoption roll
+  PetRock = 6,    // given after kPetRockDeaths deaths in a row
+};
+constexpr uint8_t kBreedCount = 7;
+// Breeds an ordinary adoption picks from (the dogs).
+constexpr uint8_t kDogBreedCount = 5;
+// An adoption roll is a chameleon one time in this many.
+constexpr uint32_t kChameleonOdds = 100;
+// Deaths in a row, with no retirement between them, that earn a pet rock.
+constexpr uint8_t kPetRockDeaths = 3;
+
+constexpr bool isPetRock(const Breed breed) { return breed == Breed::PetRock; }
 
 enum class Stage : uint8_t { Puppy = 0, Adult = 1, Senior = 2 };
 

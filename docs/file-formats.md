@@ -2347,7 +2347,9 @@ newer sequence number.
 | payload | 4 | Sequence number |
 | payload + 4 | 4 | CRC-32 of everything before it |
 
-Stats are stored as seconds left, not points, so decay never drifts. Values are
+Stats are stored as seconds left, not points, so decay never drifts. `breed` ids:
+0 Husky, 1 Newfoundland, 2 Dalmatian, 3 Corgi, 4 Golden Retriever, 5 Chameleon, 6 Pet Rock
+(append only; memorial records use the same ids). Values are
 sanitized on load (unknown breeds, items in the wrong slot, out-of-range names).
 A change to `DogState` must bump `VERSION`.
 

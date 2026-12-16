@@ -112,4 +112,26 @@ bool takeDeathAnnouncement(MemorialRecord& out) {
   return true;
 }
 
+Breed nextAdoptionBreed() {
+  uint32_t deaths[kPetRockDeaths] = {};
+  uint8_t deathCount = 0;
+  MemorialRecord record{};
+  for (; deathCount < kPetRockDeaths; ++deathCount) {
+    if (!DOG_STORE.readMemorial(MemorialKind::Deceased, deathCount, record)) break;
+    deaths[deathCount] = record.endTime;
+  }
+  const uint32_t newestRetirement = DOG_STORE.readMemorial(MemorialKind::Retired, 0, record) ? record.endTime : 0;
+  if (petRockDue(deaths, deathCount, newestRetirement)) return Breed::PetRock;
+  return rollBreed(random32());
+}
+
+bool isNight() {
+  const uint32_t t = now();
+  if (t == 0) return false;
+  const int offsetMinutes =
+      (static_cast<int>(SETTINGS.clockUtcOffsetQ > 104 ? 104 : SETTINGS.clockUtcOffsetQ) - 48) * 15;
+  const int local = ((static_cast<int>(t % kSecondsPerDay / 60) + offsetMinutes) % 1440 + 1440) % 1440;
+  return local >= 20 * 60 || local < 6 * 60;
+}
+
 }  // namespace dog::app

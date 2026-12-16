@@ -3995,6 +3995,15 @@ class SimulatorSmokeTest {
          dog::Item::FancyBowl, 90},
         {"dog_newf_adult", dog::Breed::Newfoundland, 300, dog::Item::TennisBall, dog::Item::PlaidBandana,
          dog::Item::PlushBed, 70},
+        {"dog_dalmatian_adult", dog::Breed::Dalmatian, 300, dog::Item::TennisBall, dog::Item::BowTie,
+         dog::Item::FancyBowl, 70},
+        {"dog_corgi_puppy", dog::Breed::Corgi, 50, dog::Item::RopeTug, dog::Item::LittleCrown, dog::Item::PlushBed, 70},
+        {"dog_golden_senior", dog::Breed::GoldenRetriever, 1300, dog::Item::PlushSquirrel, dog::Item::PlaidBandana,
+         dog::Item::CozyBlanket, 70},
+        {"dog_chameleon_adult", dog::Breed::Chameleon, 400, dog::Item::SqueakyBone, dog::Item::KnittedBeanie,
+         dog::Item::None, 70},
+        {"dog_pet_rock", dog::Breed::PetRock, 10, dog::Item::TennisBall, dog::Item::LittleCrown,
+         dog::Item::DoghouseBanner, 100},
     };
     for (const auto& pose : poses) {
       auto& s = DOG_STORE.state();
@@ -4022,6 +4031,18 @@ class SimulatorSmokeTest {
     adopt.render(std::move(lock));
     captureStatusBarScreen("dog_adopt");
     adopt.onExit();
+    // Three deaths in a row: the next adoption is a pet rock.
+    for (uint32_t i = 1; i <= dog::kPetRockDeaths; ++i) {
+      dog::MemorialRecord r{};
+      r.kind = dog::MemorialKind::Deceased;
+      r.endTime = 1000 + i;
+      DOG_STORE.appendMemorial(r);
+    }
+    DogActivity rock(renderer, input);
+    rock.onEnter();
+    rock.render(std::move(lock));
+    captureStatusBarScreen("dog_adopt_rock");
+    rock.onExit();
   }
 
   static void verifyIntervalLayout() {

@@ -22,14 +22,18 @@ ASSETS = ROOT / "assets" / "dog"
 OUT_H = ROOT / "src" / "dog" / "DogSprites.h"
 OUT_CPP = ROOT / "src" / "dog" / "DogSprites.cpp"
 
-BREEDS = ["husky", "newfoundland"]
+# Order matches dog::Breed. A breed with dogs/<breed>.png (no stage suffix) uses
+# that one image, and one anchors.json entry, for every stage.
+BREEDS = ["husky", "newfoundland", "dalmatian", "corgi", "golden_retriever", "chameleon", "pet_rock"]
 STAGES = ["puppy", "adult", "senior"]
 TOYS = ["tennis_ball", "rope_tug", "plush_squirrel", "squeaky_bone"]
 WEARABLES = ["plaid_bandana", "bow_tie", "little_crown", "knitted_beanie"]
 WEAR_SIZES = ["small", "large"]
 COMFORTS = ["plush_bed", "cozy_blanket", "fancy_bowl", "doghouse_banner"]
-ICONS = ["biscuit", "hunger", "happiness", "mood_happy", "mood_hungry", "mood_sad", "sitter", "breed_husky",
-         "breed_newfoundland", "headstone", "portrait", "empty_slot"]
+ICONS = ["biscuit", "hunger", "happiness", "mood_happy", "mood_hungry", "mood_sad", "sitter", "headstone", "portrait",
+         "empty_slot"]
+# Room backgrounds behind the whole scene: [day, night].
+ROOMS = ["room_day", "room_night"]
 # Expected sizes guard against art that would break layouts.
 DOG_SIZE = (64, 64)
 TOY_SIZE = (24, 24)
@@ -80,9 +84,25 @@ def main():
                 errors.append(f"{path.relative_to(ROOT)} is {actual}, expected {size}")
         entries.append((ident, path))
 
+    def single(breed):
+        return (ASSETS / "dogs" / f"{breed}.png").exists()
+
+    def dog_ident(breed, stage):
+        return f"Dog{camel(breed)}" if single(breed) else f"Dog{camel(breed)}{camel(stage)}"
+
+    def anchor_key(breed, stage):
+        return breed if single(breed) else f"{breed}_{stage}"
+
     for breed in BREEDS:
+        if single(breed):
+            add(dog_ident(breed, None), ASSETS / "dogs" / f"{breed}.png", DOG_SIZE)
+            continue
         for stage in STAGES:
-            add(f"Dog{camel(breed)}{camel(stage)}", ASSETS / "dogs" / f"{breed}_{stage}.png", DOG_SIZE)
+            add(dog_ident(breed, stage), ASSETS / "dogs" / f"{breed}_{stage}.png", DOG_SIZE)
+    for breed in BREEDS:
+        add(f"Breed{camel(breed)}", ASSETS / "icons" / f"breed_{breed}.png")
+    for name in ROOMS:
+        add(f"Room{camel(name)}", ASSETS / "rooms" / f"{name}.png", SCENE_SIZE)
     for name in TOYS:
         add(f"Toy{camel(name)}", ASSETS / "toys" / f"{name}.png", TOY_SIZE)
     for name in WEARABLES:
@@ -97,7 +117,7 @@ def main():
     anchors = json.loads(anchors_path.read_text()) if anchors_path.exists() else {}
     for breed in BREEDS:
         for stage in STAGES:
-            key = f"{breed}_{stage}"
+            key = anchor_key(breed, stage)
             if key not in anchors or "neck" not in anchors[key] or "head" not in anchors[key]:
                 errors.append(f"anchors.json needs neck and head for {key}")
 
@@ -129,14 +149,16 @@ def main():
     def table(name, idents):
         return f"const Sprite* const {name}[] = {{" + ", ".join(f"&k{i}" for i in idents) + "};"
 
-    cpp.append(table("kDogTable", [f"Dog{camel(b)}{camel(s)}" for b in BREEDS for s in STAGES]))
+    cpp.append(table("kDogTable", [dog_ident(b, s) for b in BREEDS for s in STAGES]))
+    cpp.append(table("kBreedIconTable", [f"Breed{camel(b)}" for b in BREEDS]))
+    cpp.append(table("kRoomTable", [f"Room{camel(n)}" for n in ROOMS]))
     cpp.append(table("kToyTable", [f"Toy{camel(n)}" for n in TOYS]))
     cpp.append(table("kWearableTable", [f"Wear{camel(n)}{camel(s)}" for n in WEARABLES for s in WEAR_SIZES]))
     cpp.append(table("kComfortTable", [f"Comfort{camel(n)}" for n in COMFORTS]))
     anchor_rows = []
     for b in BREEDS:
         for s in STAGES:
-            a = anchors[f"{b}_{s}"]
+            a = anchors[anchor_key(b, s)]
             anchor_rows.append(f"    {{{a['neck'][0]}, {a['neck'][1]}, {a['head'][0]}, {a['head'][1]}}},  // {b} {s}")
     cpp.append("const DogAnchors kDogAnchorTable[] = {\n" + "\n".join(anchor_rows) + "\n};")
     cpp.append("")
@@ -175,6 +197,10 @@ def main():
         "// [breed * kDogStages + stage]",
         "extern const Sprite* const kDogTable[];",
         "extern const DogAnchors kDogAnchorTable[];",
+        "// [breed]: small head icon for memorial lists",
+        "extern const Sprite* const kBreedIconTable[];",
+        "// [0 = day, 1 = night]: room drawn behind the whole scene",
+        "extern const Sprite* const kRoomTable[];",
         "// [toy index 0-3]",
         "extern const Sprite* const kToyTable[];",
         "// [wearable index * kWearableSizes + size] (size 0 = small/puppy, 1 = large)",
