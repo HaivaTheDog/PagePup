@@ -23,7 +23,7 @@ constexpr uint8_t kDogStages = 3;
 constexpr uint8_t kWearableSizes = 2;
 constexpr uint8_t kDogWidth = 64;
 constexpr uint8_t kDogHeight = 64;
-constexpr uint8_t kSceneWidth = 96;
+constexpr uint8_t kSceneWidth = 112;
 constexpr uint8_t kSceneHeight = 64;
 
 // [breed * kDogStages + stage]

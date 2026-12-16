@@ -1,0 +1,421 @@
+{
+ "comfort_cozy_blanket": {
+  "description": "a wide folded cozy plaid blanket lying flat on the floor seen from the side, simple bold black outline, 1-bit black and white pixel art, cute game item icon, no shading, flat, single object centered",
+  "image_size": {
+   "width": 88,
+   "height": 16
+  },
+  "no_background": true,
+  "target_palette": {
+   "colors": [
+    "#000000",
+    "#ffffff"
+   ],
+   "name": "1-bit"
+  },
+  "seed": 5
+ },
+ "comfort_cozy_blanket2": {
+  "description": "a folded rectangular plaid blanket lying flat on the floor, seen from the front, simple checkered pattern, fringe on the edges, simple bold black outline, 1-bit black and white pixel art, cute game item icon, no shading, flat, single object centered",
+  "image_size": {
+   "width": 80,
+   "height": 24
+  },
+  "no_background": true,
+  "target_palette": {
+   "colors": [
+    "#000000",
+    "#ffffff"
+   ],
+   "name": "1-bit"
+  },
+  "seed": 9
+ },
+ "comfort_doghouse_banner": {
+  "description": "a festive bunting banner, a string of small triangle pennant flags hanging in a gentle curve, alternating black and white flags, simple bold black outline, 1-bit black and white pixel art, cute game item icon, no shading, flat, single object centered",
+  "image_size": {
+   "width": 96,
+   "height": 16
+  },
+  "no_background": true,
+  "target_palette": {
+   "colors": [
+    "#000000",
+    "#ffffff"
+   ],
+   "name": "1-bit"
+  },
+  "seed": 5
+ },
+ "comfort_fancy_bowl": {
+  "description": "a fancy dog food bowl full of kibble seen from the side, simple bold black outline, 1-bit black and white pixel art, cute game item icon, no shading, flat, single object centered",
+  "image_size": {
+   "width": 24,
+   "height": 16
+  },
+  "no_background": true,
+  "target_palette": {
+   "colors": [
+    "#000000",
+    "#ffffff"
+   ],
+   "name": "1-bit"
+  },
+  "seed": 5
+ },
+ "comfort_plush_bed": {
+  "description": "a wide flat oval plush dog bed cushion seen from the side, soft round raised rim, simple bold black outline, 1-bit black and white pixel art, cute game item icon, no shading, flat, single object centered",
+  "image_size": {
+   "width": 80,
+   "height": 24
+  },
+  "no_background": true,
+  "target_palette": {
+   "colors": [
+    "#000000",
+    "#ffffff"
+   ],
+   "name": "1-bit"
+  },
+  "seed": 5
+ },
+ "husky_adult": {
+  "description": "side view of an adult siberian husky dog standing on all four legs, full body, facing right, pointed upright ears, curled bushy tail, classic husky face mask pattern, simple bold black outline, 1-bit black and white pixel art, cute game sprite, no shading, flat",
+  "image_size": {
+   "width": 64,
+   "height": 64
+  },
+  "no_background": true,
+  "target_palette": {
+   "colors": [
+    "#000000",
+    "#ffffff"
+   ],
+   "name": "1-bit"
+  },
+  "seed": 7
+ },
+ "husky_puppy": {
+  "description": "side view of a small cute siberian husky puppy standing on all four legs, full body, facing right, chubby round body, short stubby legs, big head, big eyes, small upright ears, little curled tail, classic husky face mask, small in the frame with empty space around it, simple bold black outline, 1-bit black and white pixel art, game sprite, no shading, flat",
+  "image_size": {
+   "width": 64,
+   "height": 64
+  },
+  "no_background": true,
+  "style_image": "assets/dog/dogs/husky_adult.png",
+  "style_options": {
+   "color_palette": false,
+   "outline": true,
+   "detail": true,
+   "shading": true
+  },
+  "target_palette": {
+   "colors": [
+    "#000000",
+    "#ffffff"
+   ],
+   "name": "1-bit"
+  },
+  "seed": 11
+ },
+ "husky_senior2": {
+  "description": "side view of a very old elderly siberian husky dog, full body, facing right, standing with head held low and a slightly arched back, white grey muzzle chin and eyebrows, droopy sleepy eyes, thinner body, tail hanging low, bushy fur, classic husky mask, simple bold black outline, 1-bit black and white pixel art, cute game sprite, no shading, flat",
+  "image_size": {
+   "width": 64,
+   "height": 64
+  },
+  "no_background": true,
+  "style_image": "assets/dog/dogs/husky_adult.png",
+  "style_options": {
+   "color_palette": false,
+   "outline": true,
+   "detail": true,
+   "shading": true
+  },
+  "target_palette": {
+   "colors": [
+    "#000000",
+    "#ffffff"
+   ],
+   "name": "1-bit"
+  },
+  "seed": 21
+ },
+ "icon_headstone": {
+  "description": "a small rounded gravestone headstone with a paw print carved on it, standing on a patch of grass, simple bold black outline, 1-bit black and white pixel art, cute game item icon, no shading, flat, single object centered",
+  "image_size": {
+   "width": 32,
+   "height": 40
+  },
+  "no_background": true,
+  "target_palette": {
+   "colors": [
+    "#000000",
+    "#ffffff"
+   ],
+   "name": "1-bit"
+  },
+  "seed": 5
+ },
+ "icon_portrait": {
+  "description": "a small cozy cottage with a pitched roof, chimney, round window and door, a little heart above it, simple bold black outline, 1-bit black and white pixel art, cute game item icon, no shading, flat, single object centered",
+  "image_size": {
+   "width": 32,
+   "height": 40
+  },
+  "no_background": true,
+  "target_palette": {
+   "colors": [
+    "#000000",
+    "#ffffff"
+   ],
+   "name": "1-bit"
+  },
+  "seed": 5
+ },
+ "icon_sitter": {
+  "description": "a small house with a pitched roof and a heart on the front, simple bold black outline, 1-bit black and white pixel art, cute game item icon, no shading, flat, single object centered",
+  "image_size": {
+   "width": 16,
+   "height": 16
+  },
+  "no_background": true,
+  "target_palette": {
+   "colors": [
+    "#000000",
+    "#ffffff"
+   ],
+   "name": "1-bit"
+  },
+  "seed": 5
+ },
+ "icon_sitter2": {
+  "description": "a small travel suitcase with a handle on top, simple bold black outline, 1-bit black and white pixel art, cute game item icon, no shading, flat, single object centered",
+  "image_size": {
+   "width": 16,
+   "height": 16
+  },
+  "no_background": true,
+  "target_palette": {
+   "colors": [
+    "#000000",
+    "#ffffff"
+   ],
+   "name": "1-bit"
+  },
+  "seed": 9
+ },
+ "newf_adult": {
+  "description": "side view of an adult newfoundland dog standing on all four legs, full body, facing right, huge fluffy mostly solid black dog, broad head, droopy hanging ears, thick shaggy coat, small white chest patch, bushy low hanging tail, simple bold black outline, 1-bit black and white pixel art, cute game sprite, no shading, flat",
+  "image_size": {
+   "width": 64,
+   "height": 64
+  },
+  "no_background": true,
+  "style_image": "assets/dog/dogs/husky_adult.png",
+  "style_options": {
+   "color_palette": false,
+   "outline": true,
+   "detail": true,
+   "shading": true
+  },
+  "target_palette": {
+   "colors": [
+    "#000000",
+    "#ffffff"
+   ],
+   "name": "1-bit"
+  },
+  "seed": 7
+ },
+ "newf_puppy": {
+  "description": "side view of a small cute newfoundland puppy standing on all four legs, full body, facing right, fluffy round mostly black puppy, chubby body, short stubby legs, big head, droopy floppy ears, small white chest patch, simple bold black outline, 1-bit black and white pixel art, cute game sprite, no shading, flat",
+  "image_size": {
+   "width": 64,
+   "height": 64
+  },
+  "no_background": true,
+  "style_image": "assets/dog/dogs/newfoundland_adult.png",
+  "style_options": {
+   "color_palette": false,
+   "outline": true,
+   "detail": true,
+   "shading": true
+  },
+  "target_palette": {
+   "colors": [
+    "#000000",
+    "#ffffff"
+   ],
+   "name": "1-bit"
+  },
+  "seed": 11
+ },
+ "newf_senior": {
+  "description": "side view of an elderly old newfoundland dog standing calmly on all four legs, full body, facing right, big fluffy mostly black dog with a grey white muzzle and chin, slightly lowered head, gentle tired kind eyes, droopy ears, small white chest patch, low hanging tail, simple bold black outline, 1-bit black and white pixel art, cute game sprite, no shading, flat",
+  "image_size": {
+   "width": 64,
+   "height": 64
+  },
+  "no_background": true,
+  "style_image": "assets/dog/dogs/newfoundland_adult.png",
+  "style_options": {
+   "color_palette": false,
+   "outline": true,
+   "detail": true,
+   "shading": true
+  },
+  "target_palette": {
+   "colors": [
+    "#000000",
+    "#ffffff"
+   ],
+   "name": "1-bit"
+  },
+  "seed": 7
+ },
+ "toy_plush_squirrel": {
+  "description": "a cute plush squirrel dog toy with a big bushy tail, side view facing left, simple bold black outline, 1-bit black and white pixel art, cute game item icon, no shading, flat, single object centered",
+  "image_size": {
+   "width": 24,
+   "height": 24
+  },
+  "no_background": true,
+  "target_palette": {
+   "colors": [
+    "#000000",
+    "#ffffff"
+   ],
+   "name": "1-bit"
+  },
+  "seed": 5
+ },
+ "toy_rope_tug": {
+  "description": "a dog rope tug toy, twisted braided rope with a knot at each end, side view, simple bold black outline, 1-bit black and white pixel art, cute game item icon, no shading, flat, single object centered",
+  "image_size": {
+   "width": 24,
+   "height": 24
+  },
+  "no_background": true,
+  "target_palette": {
+   "colors": [
+    "#000000",
+    "#ffffff"
+   ],
+   "name": "1-bit"
+  },
+  "seed": 5
+ },
+ "toy_squeaky_bone": {
+  "description": "a classic dog bone squeaky toy, horizontal, simple bold black outline, 1-bit black and white pixel art, cute game item icon, no shading, flat, single object centered",
+  "image_size": {
+   "width": 24,
+   "height": 24
+  },
+  "no_background": true,
+  "target_palette": {
+   "colors": [
+    "#000000",
+    "#ffffff"
+   ],
+   "name": "1-bit"
+  },
+  "seed": 5
+ },
+ "toy_tennis_ball": {
+  "description": "a tennis ball with the curved seam line, simple bold black outline, 1-bit black and white pixel art, cute game item icon, no shading, flat, single object centered",
+  "image_size": {
+   "width": 24,
+   "height": 24
+  },
+  "no_background": true,
+  "target_palette": {
+   "colors": [
+    "#000000",
+    "#ffffff"
+   ],
+   "name": "1-bit"
+  },
+  "seed": 5
+ },
+ "wear_bow_tie": {
+  "description": "a small bow tie, white with black outline, front view, simple bold black outline, 1-bit black and white pixel art, cute game item icon, no shading, flat, single object centered",
+  "image_size": {
+   "width": 16,
+   "height": 16
+  },
+  "no_background": true,
+  "target_palette": {
+   "colors": [
+    "#000000",
+    "#ffffff"
+   ],
+   "name": "1-bit"
+  },
+  "seed": 5
+ },
+ "wear_knitted_beanie": {
+  "description": "a tiny knitted beanie hat with a pom pom on top, striped, side view, simple bold black outline, 1-bit black and white pixel art, cute game item icon, no shading, flat, single object centered",
+  "image_size": {
+   "width": 16,
+   "height": 16
+  },
+  "no_background": true,
+  "target_palette": {
+   "colors": [
+    "#000000",
+    "#ffffff"
+   ],
+   "name": "1-bit"
+  },
+  "seed": 5
+ },
+ "wear_little_crown": {
+  "description": "a tiny royal crown with three points, white with black outline, front view, simple bold black outline, 1-bit black and white pixel art, cute game item icon, no shading, flat, single object centered",
+  "image_size": {
+   "width": 16,
+   "height": 16
+  },
+  "no_background": true,
+  "target_palette": {
+   "colors": [
+    "#000000",
+    "#ffffff"
+   ],
+   "name": "1-bit"
+  },
+  "seed": 5
+ },
+ "wear_plaid_bandana": {
+  "description": "a small plaid dog bandana neckerchief, triangle pointing down, checkered pattern, simple bold black outline, 1-bit black and white pixel art, cute game item icon, no shading, flat, single object centered",
+  "image_size": {
+   "width": 16,
+   "height": 16
+  },
+  "no_background": true,
+  "target_palette": {
+   "colors": [
+    "#000000",
+    "#ffffff"
+   ],
+   "name": "1-bit"
+  },
+  "seed": 5
+ },
+ "wear_plaid_bandana2": {
+  "description": "a small triangular dog neckerchief scarf, a flat downward pointing triangle with a checkered plaid pattern inside, no face, simple bold black outline, 1-bit black and white pixel art, cute game item icon, no shading, flat, single object centered",
+  "image_size": {
+   "width": 16,
+   "height": 16
+  },
+  "no_background": true,
+  "target_palette": {
+   "colors": [
+    "#000000",
+    "#ffffff"
+   ],
+   "name": "1-bit"
+  },
+  "seed": 9
+ }
+}

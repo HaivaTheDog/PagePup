@@ -24,7 +24,7 @@ WHITE = (255, 255, 255, 255)
 CLEAR = (0, 0, 0, 0)
 
 DOG_W, DOG_H = 64, 64
-SCENE_W, SCENE_H = 96, 64
+SCENE_W, SCENE_H = 112, 64
 TOY = 24
 BREEDS = ["husky", "newfoundland"]
 STAGES = ["puppy", "adult", "senior"]
@@ -259,7 +259,7 @@ def wearable(name, size):
 
 
 def comfort(name):
-    """A full-scene layer drawn behind the dog (scene is 96x64)."""
+    """A full-scene layer drawn behind the dog (scene is 112x64)."""
     img = canvas(SCENE_W, SCENE_H)
     d = ImageDraw.Draw(img)
     if name == "plush_bed":
@@ -380,7 +380,10 @@ ICONS = ["biscuit", "hunger", "happiness", "mood_happy", "mood_hungry", "mood_sa
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--preview", type=Path, help="also write a 4x contact sheet")
+    parser.add_argument("--overwrite", action="store_true", help="replace the real art in assets/dog/")
     args = parser.parse_args()
+    if (OUT / "dogs").exists() and not args.overwrite:
+        raise SystemExit("assets/dog/ already holds the real art; pass --overwrite to replace it with placeholders")
 
     for sub in ("dogs", "toys", "wearables", "comfort", "icons"):
         (OUT / sub).mkdir(parents=True, exist_ok=True)

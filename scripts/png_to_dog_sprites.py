@@ -33,7 +33,7 @@ ICONS = ["biscuit", "hunger", "happiness", "mood_happy", "mood_hungry", "mood_sa
 # Expected sizes guard against art that would break layouts.
 DOG_SIZE = (64, 64)
 TOY_SIZE = (24, 24)
-SCENE_SIZE = (96, 64)
+SCENE_SIZE = (112, 64)
 
 
 def camel(name):

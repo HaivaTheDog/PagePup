@@ -3991,6 +3991,10 @@ class SimulatorSmokeTest {
         {"dog_newf_senior", dog::Breed::Newfoundland, 1500, dog::Item::SqueakyBone, dog::Item::LittleCrown,
          dog::Item::DoghouseBanner, 0},
         {"dog_newf_puppy", dog::Breed::Newfoundland, 5, dog::Item::None, dog::Item::KnittedBeanie, dog::Item::None, 60},
+        {"dog_husky_senior", dog::Breed::Husky, 1200, dog::Item::PlushSquirrel, dog::Item::KnittedBeanie,
+         dog::Item::FancyBowl, 90},
+        {"dog_newf_adult", dog::Breed::Newfoundland, 300, dog::Item::TennisBall, dog::Item::PlaidBandana,
+         dog::Item::PlushBed, 70},
     };
     for (const auto& pose : poses) {
       auto& s = DOG_STORE.state();

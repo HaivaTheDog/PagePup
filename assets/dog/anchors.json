@@ -1,62 +1,8 @@
 {
-  "husky_puppy": {
-    "neck": [
-      39,
-      41
-    ],
-    "head": [
-      40,
-      29
-    ]
-  },
-  "husky_adult": {
-    "neck": [
-      45,
-      29
-    ],
-    "head": [
-      47,
-      15
-    ]
-  },
-  "husky_senior": {
-    "neck": [
-      45,
-      34
-    ],
-    "head": [
-      47,
-      20
-    ]
-  },
-  "newfoundland_puppy": {
-    "neck": [
-      39,
-      41
-    ],
-    "head": [
-      40,
-      29
-    ]
-  },
-  "newfoundland_adult": {
-    "neck": [
-      45,
-      29
-    ],
-    "head": [
-      47,
-      15
-    ]
-  },
-  "newfoundland_senior": {
-    "neck": [
-      45,
-      34
-    ],
-    "head": [
-      47,
-      20
-    ]
-  }
+  "husky_puppy": {"neck": [46, 28], "head": [46, 12]},
+  "husky_adult": {"neck": [45, 26], "head": [46, 11]},
+  "husky_senior": {"neck": [47, 30], "head": [49, 10]},
+  "newfoundland_puppy": {"neck": [46, 29], "head": [48, 9]},
+  "newfoundland_adult": {"neck": [46, 28], "head": [48, 9]},
+  "newfoundland_senior": {"neck": [48, 28], "head": [49, 10]}
 }

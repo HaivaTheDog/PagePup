@@ -8,8 +8,8 @@ namespace dog::render {
 namespace {
 
 // Scene layout in native pixels (scene is 96x64).
-constexpr int kDogX = 16;
-constexpr int kToyX = 72;
+constexpr int kDogX = 20;
+constexpr int kToyX = 86;
 constexpr int kToyY = 40;
 constexpr int kBadgeX = 2;
 constexpr int kBadgeY = 2;

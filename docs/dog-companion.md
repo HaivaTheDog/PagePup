@@ -92,11 +92,15 @@ Upkeep ≈ 16 biscuits/day.
 
 ## 9. Art
 
-- Placeholders now: `scripts/dog_art/make_placeholder_sprites.py` draws PNGs into
-  `assets/dog/`, and `scripts/png_to_dog_sprites.py` turns them into
-  `src/dog/DogSprites.{h,cpp}`. Replace the PNGs (same sizes) and rerun the converter.
+- The art in `assets/dog/` was generated with PixelLab (1-bit palette), picked by hand,
+  and snapped to pure black, white and transparent. `scripts/png_to_dog_sprites.py` turns
+  it into `src/dog/DogSprites.{h,cpp}`. Replace a PNG (same size) and rerun the converter.
+  The 12x12 icons and the breed and mood badges are still hand-drawn placeholders.
+- `scripts/dog_art/make_placeholder_sprites.py` draws the original placeholders; it refuses
+  to run over real art unless given `--overwrite`.
 - Six dogs (2 breeds x 3 stages), 64x64, one pose each; mood is a badge in the corner.
-  Toys and wearables are overlays; comfort items are 96x64 scene layers behind the dog.
+  Toys and wearables are overlays; comfort items are 112x64 scene layers behind the dog
+  (dog at x=20, toy at x=86). Wearables use one 16x16 size for every stage.
 - 1-bit sprites with a **separate mask plane** so overlays can paint white over a dark
   dog. Per breed × stage anchor points for wearables. `static const` tables (flash).
 
@@ -132,3 +136,16 @@ Upkeep ≈ 16 biscuits/day.
   give an item later.
 - The per-book page and loot ledgers are shared across dogs, so a new dog can't
   re-earn a book that was already paid out.
+
+## 13. Art picks (PixelLab, seeds in `scripts/dog_art/pixellab_prompts.json`)
+
+| Asset | Prompt key / option |
+|---|---|
+| Husky puppy / adult / senior | `husky_puppy` 0, `husky_adult` 0, `husky_senior2` 9 |
+| Newfoundland puppy / adult / senior | `newf_puppy` 9, `newf_adult` 7, `newf_senior` 3 |
+| Toys | tennis ball 9, rope tug 0, plush squirrel 2, squeaky bone 0 |
+| Wearables | bandana (`wear_plaid_bandana2`) 3, bow tie 10, crown 0, beanie 2 |
+| Comfort | bed 14, blanket (`comfort_cozy_blanket2`) 8, bowl 7, banner 0 |
+| Icons | headstone 22, cottage portrait 13, sitter suitcase (`icon_sitter2`) 2 |
+
+Candidates for reaction poses later: `husky_puppy` 1 and 6 (tail wagging, mouth open).
