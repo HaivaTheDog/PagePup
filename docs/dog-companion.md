@@ -191,7 +191,15 @@ and adds a moon and stars. Puppies are drawn at about 60% of adult size.
 - **Items are paused in the scene:** pack scenes do not draw wearables, toys or
   comfort items. The economy, loot and backpack are unchanged; the built-in sprite
   fallback still draws them.
-- **Status:** the Husky is done (15 poses in `assets/dog/pack/pets/`). The other pets
-  use the built-in sprites until their poses are made.
+- **Art:** every dog breed and the chameleon has 15 poses (3 stages x 5 poses) in
+  `assets/dog/pack/pets/`; the chameleon always sits on a branch on a little stand.
+  The pet rock has `stand`, `happy` and `sleep` (`pets/pet_rock_<pose>.png`, used for
+  every stage; it never sits or mopes, so those fall back to `stand`).
+- **Making more:** each pet's adult stand was generated first (style: the Husky stand,
+  reference: the pet's built-in sprite), then every other pose used that stand as both
+  style and reference. Adult and senior poses use a 64 px canvas, puppies 52 px; at
+  PixelLab's pricing a 64 px job costs about 10 generations and an 85 px one about 15.
+- **Compositing:** the builder closes broken outlines (white silhouette edge pixels
+  turn black) and clears a 2 px white gap around the pet so it reads against the rug.
 - **Build the pack:** `python3 scripts/dog_art/compose_scenes.py OUT --preview DIR`,
   then copy `OUT` to the SD card as `/dog/`.

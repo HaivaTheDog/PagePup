@@ -11,6 +11,7 @@ Inputs, all under assets/dog/pack/:
   room_day.png                 240x144, opaque 1-bit
   room_night.png               optional; made from room_day.png when missing
   pets/<pet>_<stage>_<pose>.png  transparent 1-bit pose art, any size
+  pets/pet_rock_<pose>.png       the rock has no stages: used for all three
 
 Output (copy OUT_DIR to the SD card as /dog/):
   <pet>_<stage>_<pose>_<day|night>.bmp   480x288, 1-bit
@@ -30,6 +31,10 @@ ROOM_SIZE = (240, 144)
 # Where a pet's feet touch the rug (room pixels): bottom-centre of its art.
 STAGE_X, STAGE_Y = 120, 131
 FORMAT_VERSION = 1
+# Width of the white gap around the pet, in room pixels.
+HALO = 2
+STAGES = ("puppy", "adult", "senior")
+STAGELESS = ("pet_rock",)
 
 # Window glass in room_day.png: flood-fill seeds and the box they stay inside.
 WINDOW_SEEDS = [(150, 28), (148, 55)]
@@ -92,20 +97,40 @@ def make_night(day):
     return night
 
 
+def close_outline(pet):
+    """Turns white pixels on the silhouette's edge black, so art with a broken
+    outline still has a solid edge. Art that is already outlined is unchanged."""
+    px = pet.load()
+    w, h = pet.size
+    edge = []
+    for y in range(h):
+        for x in range(w):
+            if px[x, y][3] and px[x, y][0] == 255:
+                for nx, ny in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+                    if not (0 <= nx < w and 0 <= ny < h) or not px[nx, ny][3]:
+                        edge.append((x, y))
+                        break
+    for p in edge:
+        px[p] = (0, 0, 0, 255)
+    return pet
+
+
 def place(room, pet):
-    """Pet on the rug with a 1px white halo so it reads on the busy room."""
-    pet = pet.crop(pet.getbbox())
+    """Pet on the rug with a white halo so it reads on the busy room."""
+    pet = close_outline(pet.crop(pet.getbbox()))
     scene = room.copy()
     sx = STAGE_X - pet.width // 2
     sy = STAGE_Y - pet.height
     spx = scene.load()
     ppx = pet.load()
-    for y in range(-1, pet.height + 1):
-        for x in range(-1, pet.width + 1):
+    r = HALO
+    for y in range(-r, pet.height + r):
+        for x in range(-r, pet.width + r):
             near = any(
                 0 <= x + dx < pet.width and 0 <= y + dy < pet.height and ppx[x + dx, y + dy][3]
-                for dx in (-1, 0, 1)
-                for dy in (-1, 0, 1)
+                for dx in range(-r, r + 1)
+                for dy in range(-r, r + 1)
+                if dx * dx + dy * dy <= r * r + 1
             )
             tx, ty = sx + x, sy + y
             if near and 0 <= tx < scene.width and 0 <= ty < scene.height:
@@ -138,13 +163,19 @@ def main():
     names = []
     for pet_path in sorted((PACK / "pets").glob("*.png")):
         pet = to_bits(Image.open(pet_path))
+        stems = [pet_path.stem]
+        for kind in STAGELESS:
+            if pet_path.stem.startswith(kind + "_"):
+                pose = pet_path.stem[len(kind) + 1:]
+                stems = [f"{kind}_{stage}_{pose}" for stage in STAGES]
         for when, room in rooms.items():
             scene = place(room, pet)
-            name = f"{pet_path.stem}_{when}.bmp"
-            save_bmp(scene, args.out / name)
-            names.append(name)
+            for stem in stems:
+                name = f"{stem}_{when}.bmp"
+                save_bmp(scene, args.out / name)
+                names.append(name)
             if args.preview:
-                scene.convert("RGB").resize((480, 288), Image.NEAREST).save(args.preview / f"{pet_path.stem}_{when}.png")
+                scene.convert("RGB").resize((480, 288), Image.NEAREST).save(args.preview / f"{stems[0]}_{when}.png")
     (args.out / "pack.txt").write_text(f"crossink-dog-pack {FORMAT_VERSION}\n" + "\n".join(names) + "\n")
     print(f"Wrote {len(names)} scenes to {args.out}")
 
