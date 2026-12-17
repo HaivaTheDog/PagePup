@@ -87,12 +87,23 @@ struct PageCreditTracker {
   void reset() { active = false; }
 };
 
+// Local calendar position for the day- and hour-based achievements. Invalid
+// (untrusted clock) skips them; nothing else depends on it.
+struct LocalClock {
+  bool valid = false;
+  uint32_t day = 0;     // days since the epoch in local time
+  uint16_t minute = 0;  // minute of the local day, 0..1439
+};
+
 // Call after each page is displayed. `position` must increase monotonically
 // through the book (e.g. spineIndex << 16 | pageInSection for EPUB). When the
 // reader moves forward off a page that was shown for at least kPageDwellMs
 // and was never credited before, that page earns 1 biscuit (wallet capped)
-// and counts toward growth. Returns true when a page was credited.
-bool notePageShown(DogState& s, PageCreditTracker& t, uint32_t bookHash, uint32_t position, uint32_t nowMs);
+// and counts toward growth and achievements. Any page change in the same book
+// also drains hunger and happiness for the time spent reading it (see
+// kReadingDrainExtra). Returns true when a page was credited.
+bool notePageShown(DogState& s, PageCreditTracker& t, uint32_t bookHash, uint32_t position, uint32_t nowMs,
+                   const LocalClock& clock = LocalClock{});
 
 // ---- Loot & backpack -----------------------------------------------------
 
@@ -102,7 +113,8 @@ struct LootOutcome {
   Item item = Item::None;
 };
 
-// Call when a book is marked finished. Pays one random item per book, ever.
+// Call when a book is marked finished. Counts toward the book achievements and
+// pays one random item per book, ever.
 // With a full backpack the item becomes pendingItem (replacing any older one).
 LootOutcome onBookCompleted(DogState& s, uint32_t bookHash, uint32_t roll);
 Item rollItem(uint32_t roll);
@@ -118,5 +130,15 @@ bool equipFromBackpack(DogState& s, uint8_t backpackIndex);
 // Needs a free backpack place.
 bool unequip(DogState& s, Slot slot);
 uint8_t backpackFreeCount(const DogState& s);
+
+// ---- Achievements --------------------------------------------------------
+
+// Whether this pet earned `a` (shown on the shelf), or any pet ever did (a shadow).
+bool hasEarned(const DogState& s, Achievement a);
+bool everEarned(const DogState& s, Achievement a);
+// Achievements earned since the shelf was last opened; clear with markShelfSeen().
+uint32_t unseenAchievements(const DogState& s);
+void markShelfSeen(DogState& s);
+uint8_t earnedCount(const DogState& s);
 
 }  // namespace dog

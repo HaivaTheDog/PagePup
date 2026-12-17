@@ -75,8 +75,8 @@ void drawCard(const GfxRenderer& renderer, const int x, const int y, const int w
   if (left > 0 && !s.sitter) {
     snprintf(line, sizeof(line), tr(STR_DOG_STARVING_FORMAT), static_cast<unsigned>((left + 3599) / 3600));
     renderer.drawText(UI_10_FONT_ID, textX, ty, line, true, EpdFontFamily::BOLD);
-  } else if (app::hasLootAnnouncement() || isRealItem(s.pendingItem)) {
-    renderer.drawText(UI_10_FONT_ID, textX, ty, tr(STR_DOG_NEW_ITEM_WAITING), true, EpdFontFamily::BOLD);
+  } else if (unseenAchievements(s) != 0) {
+    renderer.drawText(UI_10_FONT_ID, textX, ty, tr(STR_DOG_SHELF_NEW_HOME), true, EpdFontFamily::BOLD);
   }
 }
 

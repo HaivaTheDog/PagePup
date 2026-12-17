@@ -14,6 +14,12 @@ constexpr int kDefaultScale = 2;
 // Draws only the sprite's opaque pixels; transparent pixels keep the screen.
 void drawSprite(const GfxRenderer& renderer, const sprites::Sprite& sprite, int x, int y, int scale = kDefaultScale);
 
+// A faded copy for the shelf's "a past pet earned this" spots: the sprite's
+// black pixels in a checkerboard, nothing else. 1-bit has no grey, so the
+// dither reads as one.
+void drawSpriteShadow(const GfxRenderer& renderer, const sprites::Sprite& sprite, int x, int y,
+                      int scale = kDefaultScale);
+
 // Optional room behind the scene. The Home card leaves it out so the small
 // dog stays readable.
 enum class Room : uint8_t { None, Day, Night };

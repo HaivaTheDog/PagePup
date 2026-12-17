@@ -35,6 +35,24 @@ uint32_t hashPath(const std::string& path) {
   return h ? h : 1;
 }
 
+// Seconds east of UTC from the clock offset in Settings (15-minute steps).
+int localOffsetSeconds() {
+  const int q = SETTINGS.clockUtcOffsetQ > 104 ? 104 : static_cast<int>(SETTINGS.clockUtcOffsetQ);
+  return (q - 48) * 15 * 60;
+}
+
+LocalClock localClock() {
+  LocalClock clock;
+  const uint32_t t = now();
+  if (t == 0) return clock;
+  const int64_t local = static_cast<int64_t>(t) + localOffsetSeconds();
+  if (local <= 0) return clock;
+  clock.valid = true;
+  clock.day = static_cast<uint32_t>(local / kSecondsPerDay);
+  clock.minute = static_cast<uint16_t>(local % kSecondsPerDay / 60);
+  return clock;
+}
+
 }  // namespace
 
 bool enabled() { return SETTINGS.dogCompanion != 0; }
@@ -71,9 +89,12 @@ void tickNow() {
 
 void notePageShown(const std::string& bookPath, const uint32_t position) {
   if (!enabled()) return;
-  if (dog::notePageShown(DOG_STORE.state(), gTracker, hashPath(bookPath), position, millis())) {
-    DOG_STORE.markDirty();
-  }
+  DogState& s = DOG_STORE.state();
+  const uint32_t hungerBefore = s.hungerSeconds;
+  const uint32_t happinessBefore = s.happinessSeconds;
+  const bool credited = dog::notePageShown(s, gTracker, hashPath(bookPath), position, millis(), localClock());
+  // Reading drain changes the stats too; the save itself waits for reader exit.
+  if (credited || s.hungerSeconds != hungerBefore || s.happinessSeconds != happinessBefore) DOG_STORE.markDirty();
 }
 
 void bookCompleted(const std::string& bookPath) {
@@ -83,7 +104,8 @@ void bookCompleted(const std::string& bookPath) {
   if (out.result == LootResult::Added || out.result == LootResult::BackpackFull) {
     gLoot = out;
     gLootPending = true;
-    LOG_INF(TAG, "Book finished: loot item %u", static_cast<unsigned>(out.item));
+    LOG_INF(TAG, "Book finished: loot item %u, %u books with this pet", static_cast<unsigned>(out.item),
+            DOG_STORE.state().booksFinished);
     commit();
   }
 }
@@ -126,12 +148,9 @@ Breed nextAdoptionBreed() {
 }
 
 bool isNight() {
-  const uint32_t t = now();
-  if (t == 0) return false;
-  const int offsetMinutes =
-      (static_cast<int>(SETTINGS.clockUtcOffsetQ > 104 ? 104 : SETTINGS.clockUtcOffsetQ) - 48) * 15;
-  const int local = ((static_cast<int>(t % kSecondsPerDay / 60) + offsetMinutes) % 1440 + 1440) % 1440;
-  return local >= 20 * 60 || local < 6 * 60;
+  const LocalClock clock = localClock();
+  if (!clock.valid) return false;
+  return clock.minute >= 20 * 60 || clock.minute < 6 * 60;
 }
 
 }  // namespace dog::app

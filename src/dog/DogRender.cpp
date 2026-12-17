@@ -38,6 +38,26 @@ void drawSprite(const GfxRenderer& renderer, const sprites::Sprite& sprite, cons
   }
 }
 
+void drawSpriteShadow(const GfxRenderer& renderer, const sprites::Sprite& sprite, const int x, const int y,
+                      const int scale) {
+  const int stride = (sprite.width + 7) / 8;
+  for (int row = 0; row < sprite.height; ++row) {
+    const uint8_t* maskRow = sprite.mask + row * stride;
+    const uint8_t* inkRow = sprite.ink + row * stride;
+    for (int col = 0; col < sprite.width; ++col) {
+      const uint8_t bit = static_cast<uint8_t>(0x80 >> (col & 7));
+      if (!(maskRow[col >> 3] & bit) || !(inkRow[col >> 3] & bit)) continue;
+      for (int dy = 0; dy < scale; ++dy) {
+        for (int dx = 0; dx < scale; ++dx) {
+          const int px = x + col * scale + dx;
+          const int py = y + row * scale + dy;
+          if (((px + py) & 1) == 0) renderer.drawPixel(px, py, true);
+        }
+      }
+    }
+  }
+}
+
 const sprites::Sprite* itemSprite(const Item item) {
   if (!isRealItem(item)) return nullptr;
   switch (slotOf(item)) {

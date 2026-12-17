@@ -15,7 +15,7 @@ struct BookProgress {
 };
 
 // Everything that is persisted to /.crosspoint/dog_state.bin. Kept trivially
-// copyable with fixed-size arrays (no heap): roughly 1.1 KB, held once as a
+// copyable with fixed-size arrays (no heap): about 900 bytes, held once as a
 // static singleton by the store.
 struct DogState {
   // --- Active dog (wiped on death/retirement) ---
@@ -48,13 +48,24 @@ struct DogState {
   uint32_t paidBooks[kPaidBooksCap];
   uint8_t paidCount;
   uint8_t paidNext;
+
+  // --- Achievements (save version 2; appended so a version 1 file is a prefix) ---
+  uint32_t earned;         // this pet's shelf, Achievement bits (lost on death/retirement)
+  uint32_t everEarned;     // earned by any pet: the shelf shows these as shadows
+  uint32_t unseen;         // earned by this pet since the shelf was last opened
+  uint32_t wellFedSince;   // when hunger was last refilled from empty; 0 = not counting
+  uint32_t sitterStart;    // when the pet sitter took over; 0 = sitter off
+  uint32_t lastReadDay;    // local day number of the last credited page; 0 = none
+  uint16_t booksFinished;  // with this pet
+  uint16_t streakDays;     // local days in a row ending at lastReadDay
+  uint16_t pagesToday;     // credited pages on lastReadDay
 };
 
 static_assert(std::is_trivially_copyable_v<DogState>, "DogState is persisted as raw bytes");
 
 enum class MemorialKind : uint8_t { Deceased = 0, Retired = 1 };
 
-// One Cemetery or Good Dogs record.
+// One Cemetery or Farmhouse record.
 struct MemorialRecord {
   MemorialKind kind;
   Breed breed;

@@ -1,0 +1,12 @@
+bookend 0
+book_stack 16
+bookmark 1
+tennis_ball 22
+doghouse 2
+food_bowl 20
+golden_bone 16
+mug 10
+puppy_photo 7
+reading_lamp 11
+senior_portrait 13
+trophy 0

@@ -11,6 +11,7 @@
 #include "dog/DogNames.h"
 #include "dog/DogRender.h"
 #include "dog/DogStore.h"
+#include "dog/DogTrophies.h"
 #include "fontIds.h"
 
 namespace {
@@ -115,6 +116,40 @@ const char* careMessage(const dog::CareResult result) {
 
 dog::DogState& state() { return DOG_STORE.state(); }
 
+// Shelf item name and how to earn it, by Achievement id.
+const char* trophyName(const uint8_t index) {
+  static const StrId kNames[dog::kAchievementCount] = {
+      StrId::STR_DOG_TROPHY_BOOKEND,     StrId::STR_DOG_TROPHY_BOOKMARK,     StrId::STR_DOG_TROPHY_GOLDEN_BONE,
+      StrId::STR_DOG_TROPHY_TROPHY,      StrId::STR_DOG_TROPHY_BOOK_STACK,   StrId::STR_DOG_TROPHY_DOGHOUSE,
+      StrId::STR_DOG_TROPHY_TENNIS_BALL, StrId::STR_DOG_TROPHY_READING_LAMP, StrId::STR_DOG_TROPHY_MUG,
+      StrId::STR_DOG_TROPHY_PUPPY_PHOTO, StrId::STR_DOG_TROPHY_SENIOR_PORTRAIT, StrId::STR_DOG_TROPHY_FOOD_BOWL,
+  };
+  return index < dog::kAchievementCount ? I18n::getInstance().get(kNames[index]) : "";
+}
+
+const char* trophyGoal(const uint8_t index) {
+  static const StrId kGoals[dog::kAchievementCount] = {
+      StrId::STR_DOG_GOAL_FIRST_BOOK, StrId::STR_DOG_GOAL_PAGES_100,  StrId::STR_DOG_GOAL_PAGES_500,
+      StrId::STR_DOG_GOAL_PAGES_1000, StrId::STR_DOG_GOAL_BOOKS_5,    StrId::STR_DOG_GOAL_STREAK_7,
+      StrId::STR_DOG_GOAL_BIG_DAY,    StrId::STR_DOG_GOAL_NIGHT_OWL,  StrId::STR_DOG_GOAL_EARLY_BIRD,
+      StrId::STR_DOG_GOAL_GROWN_UP,   StrId::STR_DOG_GOAL_SENIOR,     StrId::STR_DOG_GOAL_WELL_FED,
+  };
+  return index < dog::kAchievementCount ? I18n::getInstance().get(kGoals[index]) : "";
+}
+
+// Lowest unseen achievement, or -1.
+int firstUnseen(const dog::DogState& s) {
+  const uint32_t unseen = dog::unseenAchievements(s);
+  for (uint8_t i = 0; i < dog::kAchievementCount; ++i) {
+    if (unseen & (1u << i)) return i;
+  }
+  return -1;
+}
+
+constexpr int kShelfColumns = 4;
+constexpr int kShelfRows = (dog::kAchievementCount + kShelfColumns - 1) / kShelfColumns;
+constexpr int kTrophyScale = 2;
+
 }  // namespace
 
 // ---- Lifecycle ---------------------------------------------------------------
@@ -141,6 +176,11 @@ void DogActivity::onEnter() {
     snprintf(statusBuf, sizeof(statusBuf), tr(STR_DOG_LOOT_FORMAT), itemName(loot.item));
     if (kShowBackpack && mode == Mode::Main) status = statusBuf;
   }
+  const int fresh = firstUnseen(state());
+  if (fresh >= 0 && mode == Mode::Main) {
+    snprintf(statusBuf, sizeof(statusBuf), tr(STR_DOG_SHELF_NEW_FORMAT), trophyName(static_cast<uint8_t>(fresh)));
+    status = statusBuf;
+  }
   scene.allocate();
   updateScene();
   requestUpdate();
@@ -161,12 +201,13 @@ int DogActivity::mainRows(Row* out) const {
   out[n++] = Row::Treat;
   out[n++] = Row::Play;
   out[n++] = Row::Pet;
+  out[n++] = Row::Shelf;
   // The backpack is hidden for now: items are still found and kept, but
   // there is no screen for them until wearing them looks right.
   if (kShowBackpack) out[n++] = Row::Backpack;
   out[n++] = Row::Sitter;
   out[n++] = Row::Cemetery;
-  out[n++] = Row::GoodDogs;
+  out[n++] = Row::Farmhouse;
   if (dog::canRetire(state())) out[n++] = Row::Retire;
   return n;
 }
@@ -178,7 +219,9 @@ int DogActivity::rowCount() const {
       return mainRows(rows);
     }
     case Mode::Adopt:
-      return 4;  // Adopt, New Name, Cemetery, Good Dogs
+      return 4;  // Adopt, New Name, Cemetery, Farmhouse
+    case Mode::Shelf:
+      return dog::kAchievementCount;
     case Mode::Backpack:
       return dog::kSlotCount + dog::kBackpackSize;
     case Mode::ItemAction:
@@ -318,6 +361,7 @@ void DogActivity::goBack() {
     case Mode::Adopt:
       finish();
       return;
+    case Mode::Shelf:
     case Mode::Backpack:
     case Mode::PendingLoot:
       enterMode(Mode::Main);
@@ -361,6 +405,7 @@ void DogActivity::activate() {
     case Mode::PendingLoot:
       activatePendingLoot();
       break;
+    case Mode::Shelf:
     case Mode::Memorial:
       break;
     case Mode::Notice:
@@ -401,6 +446,16 @@ void DogActivity::activateMain() {
     case Row::Pet:
       care(dog::CareAction::Pet);
       break;
+    case Row::Shelf: {
+      // Open on the newest item, then count everything as seen.
+      const int fresh = firstUnseen(state());
+      enterMode(Mode::Shelf);
+      if (fresh >= 0) selected = fresh;
+      dog::markShelfSeen(state());
+      DOG_STORE.markDirty();
+      status = nullptr;
+      break;
+    }
     case Row::Backpack:
       enterMode(Mode::Backpack);
       status = nullptr;
@@ -414,7 +469,7 @@ void DogActivity::activateMain() {
       memorialKind = dog::MemorialKind::Deceased;
       enterMode(Mode::Memorial);
       break;
-    case Row::GoodDogs:
+    case Row::Farmhouse:
       memorialKind = dog::MemorialKind::Retired;
       enterMode(Mode::Memorial);
       break;
@@ -499,13 +554,15 @@ void DogActivity::activatePendingLoot() {
 
 const char* DogActivity::headerTitle() const {
   switch (mode) {
+    case Mode::Shelf:
+      return tr(STR_DOG_SHELF);
     case Mode::Backpack:
     case Mode::ItemAction:
       return tr(STR_DOG_BACKPACK);
     case Mode::PendingLoot:
       return tr(STR_DOG_NEW_ITEM);
     case Mode::Memorial:
-      return memorialKind == dog::MemorialKind::Retired ? tr(STR_DOG_GOOD_DOGS) : tr(STR_DOG_CEMETERY);
+      return memorialKind == dog::MemorialKind::Retired ? tr(STR_DOG_FARMHOUSE) : tr(STR_DOG_CEMETERY);
     case Mode::Adopt:
       return tr(STR_DOG_ADOPT_TITLE);
     case Mode::Main:
@@ -536,6 +593,10 @@ void DogActivity::rowLabel(const int index, char* buf, const size_t size) const 
         case Row::Pet:
           snprintf(buf, size, "%s", tr(STR_DOG_PET));
           return;
+        case Row::Shelf:
+          snprintf(buf, size, dog::unseenAchievements(s) ? tr(STR_DOG_SHELF_ROW_NEW_FORMAT) : tr(STR_DOG_SHELF_ROW_FORMAT),
+                   static_cast<unsigned>(dog::earnedCount(s)), static_cast<unsigned>(dog::kAchievementCount));
+          return;
         case Row::Backpack:
           snprintf(buf, size, "%s", tr(STR_DOG_BACKPACK));
           return;
@@ -545,8 +606,8 @@ void DogActivity::rowLabel(const int index, char* buf, const size_t size) const 
         case Row::Cemetery:
           snprintf(buf, size, "%s", tr(STR_DOG_CEMETERY));
           return;
-        case Row::GoodDogs:
-          snprintf(buf, size, "%s", tr(STR_DOG_GOOD_DOGS));
+        case Row::Farmhouse:
+          snprintf(buf, size, "%s", tr(STR_DOG_FARMHOUSE));
           return;
         case Row::Retire:
           snprintf(buf, size, "%s", tr(STR_DOG_RETIRE));
@@ -556,10 +617,12 @@ void DogActivity::rowLabel(const int index, char* buf, const size_t size) const 
     }
     case Mode::Adopt: {
       static const StrId kAdoptRows[] = {StrId::STR_DOG_ADOPT, StrId::STR_DOG_REROLL_NAME, StrId::STR_DOG_CEMETERY,
-                                         StrId::STR_DOG_GOOD_DOGS};
+                                         StrId::STR_DOG_FARMHOUSE};
       if (index < 4) snprintf(buf, size, "%s", I18n::getInstance().get(kAdoptRows[index]));
       return;
     }
+    case Mode::Shelf:
+      return;
     case Mode::Backpack:
       if (index < dog::kSlotCount) {
         static const StrId kSlots[] = {StrId::STR_DOG_SLOT_TOY, StrId::STR_DOG_SLOT_WEARABLE,
@@ -684,6 +747,71 @@ int DogActivity::drawAdoptPanel(int y) const {
   return y + lineHeight + 12;
 }
 
+void DogActivity::drawShelf(const int x, int y, const int width) const {
+  const dog::DogState& s = state();
+  const int cellW = width / kShelfColumns;
+  const int art = dog::trophies::kSize * kTrophyScale;
+  const int cellH = art + 16;
+  constexpr int kPlank = 6;
+  constexpr int kSide = 6;
+  const int shelfW = cellW * kShelfColumns;
+  const int shelfX = x + (width - shelfW) / 2;
+  const int shelfH = kShelfRows * (cellH + kPlank) + kPlank;
+
+  // The case: top, sides, and a plank under every row.
+  renderer.fillRect(shelfX - kSide, y, shelfW + 2 * kSide, kPlank, true);
+  renderer.fillRect(shelfX - kSide, y, kSide, shelfH, true);
+  renderer.fillRect(shelfX + shelfW, y, kSide, shelfH, true);
+  for (int row = 0; row < kShelfRows; ++row) {
+    const int rowY = y + kPlank + row * (cellH + kPlank);
+    renderer.fillRect(shelfX - kSide, rowY + cellH, shelfW + 2 * kSide, kPlank, true);
+    for (int col = 0; col < kShelfColumns; ++col) {
+      const int i = row * kShelfColumns + col;
+      if (i >= dog::kAchievementCount) break;
+      const auto a = static_cast<dog::Achievement>(i);
+      const int cellX = shelfX + col * cellW;
+      const int artX = cellX + (cellW - art) / 2;
+      const int artY = rowY + cellH - art - 2;  // standing on the plank
+      const dog::sprites::Sprite& sprite = *dog::trophies::kTable[i];
+      if (dog::hasEarned(s, a)) {
+        dog::render::drawSprite(renderer, sprite, artX, artY, kTrophyScale);
+      } else if (dog::everEarned(s, a)) {
+        dog::render::drawSpriteShadow(renderer, sprite, artX, artY, kTrophyScale);
+      } else {
+        // Never earned by anyone: just a question mark in the spot.
+        renderer.drawText(UI_12_FONT_ID, cellX + (cellW - renderer.getTextWidth(UI_12_FONT_ID, "?")) / 2,
+                          rowY + (cellH - renderer.getLineHeight(UI_12_FONT_ID)) / 2, "?");
+      }
+      if (i == selected) {
+        renderer.drawRect(cellX + 3, rowY + 2, cellW - 6, cellH - 4, true);
+        renderer.drawRect(cellX + 4, rowY + 3, cellW - 8, cellH - 6, true);
+      }
+    }
+  }
+  y += shelfH + 16;
+
+  // Details of the selected spot.
+  const auto index = static_cast<uint8_t>(selected);
+  const auto a = static_cast<dog::Achievement>(index);
+  const int lineHeight = renderer.getLineHeight(UI_10_FONT_ID);
+  const bool earned = dog::hasEarned(s, a);
+  const bool shadow = !earned && dog::everEarned(s, a);
+  renderer.drawCenteredText(UI_12_FONT_ID, y, earned || shadow ? trophyName(index) : "?", true,
+                            EpdFontFamily::BOLD);
+  y += renderer.getLineHeight(UI_12_FONT_ID) + 4;
+  renderer.drawCenteredText(UI_10_FONT_ID, y, trophyGoal(index));
+  y += lineHeight + 4;
+  char line[96];
+  if (earned && s.hasDog) {
+    snprintf(line, sizeof(line), tr(STR_DOG_SHELF_EARNED_FORMAT), dog::dogName(s.nameIndex));
+  } else if (shadow) {
+    snprintf(line, sizeof(line), "%s", tr(STR_DOG_SHELF_SHADOW));
+  } else {
+    snprintf(line, sizeof(line), "%s", tr(STR_DOG_SHELF_LOCKED));
+  }
+  renderer.drawCenteredText(UI_10_FONT_ID, y, line);
+}
+
 void DogActivity::render(RenderLock&&) {
   renderer.clearScreen();
   const auto& metrics = UITheme::getInstance().getMetrics();
@@ -703,6 +831,9 @@ void DogActivity::render(RenderLock&&) {
       break;
     case Mode::Adopt:
       y = drawAdoptPanel(y);
+      break;
+    case Mode::Shelf:
+      drawShelf(x, y, width);
       break;
     case Mode::Backpack:
       if (status) {
@@ -725,7 +856,7 @@ void DogActivity::render(RenderLock&&) {
     case Mode::ItemAction:
       break;
     case Mode::Notice: {
-      // The headstone or cottage portrait, then the message.
+      // The headstone or farmhouse portrait, then the message.
       const auto& art = noticeRetired ? dog::sprites::kIconPortrait : dog::sprites::kIconHeadstone;
       dog::render::drawSprite(renderer, art, (renderer.getScreenWidth() - art.width * 3) / 2, y, 3);
       y += art.height * 3 + 16;
@@ -737,7 +868,7 @@ void DogActivity::render(RenderLock&&) {
       break;
     }
   }
-  if (mode != Mode::Notice) drawRows(x, y, width, bottom);
+  if (mode != Mode::Notice && mode != Mode::Shelf) drawRows(x, y, width, bottom);
 
   const char* confirm = mode == Mode::Notice ? tr(STR_DOG_CONTINUE) : tr(STR_SELECT);
   const auto labels =

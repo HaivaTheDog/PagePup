@@ -11,16 +11,17 @@ CrossInk scope (`SCOPE.md`: no games), so keep reader-code touch points minimal.
 - Name: picked from a built-in list; button re-roll on adoption.
 - Growth by lifetime pages read with this dog: **Puppy** 0–199, **Adult** 200–999,
   **Senior** 1,000+.
-- Stats: Hunger 0–100, Happiness 0–100. Both decay **20/day** (computed from elapsed
+- Stats: Hunger 0–100, Happiness 0–100. Both decay **50/day** (25 every 12 hours, and
+  6x as fast while reading; see section 16) (computed from elapsed
   trusted time on boot/wake and while running).
 - Moods: Happy / Okay / Hungry or Sad (a stat at 0) / Deceased.
 - **Old age never kills.** A Senior can be **Retired** by choice → moves to the
-  "Good Dogs" hall ("retired to a cozy cottage"), separate from the Cemetery.
+  **Farmhouse** ("moved to the farmhouse"), separate from the Cemetery.
 
 ## 2. Death
 
 - Warning state starts when hunger reaches 0.
-- Death after **120 hours continuously at 0 hunger** (no feed in between).
+- Death after **72 hours continuously at 0 hunger** (no feed in between).
   From full, that is ~day 5 to empty + 5 days = ~day 10.
 - On death: **all items are lost** (equipped and backpack), **biscuits reset to 0**.
   Dog is appended to the Cemetery; then Adopt New Dog.
@@ -53,7 +54,7 @@ CrossInk scope (`SCOPE.md`: no games), so keep reader-code touch points minimal.
 | Feed | 8 | +25 hunger (blocked when hunger > 90) |
 | Treat | 12 | +10 hunger, +25 happiness |
 | Play | 10 | +30 happiness, −5 hunger |
-| Pet/Brush | 0 | +5 happiness, 4 h cooldown |
+| Pet/Brush | 0 | +5 happiness, 2 h cooldown |
 
 Upkeep ≈ 16 biscuits/day.
 
@@ -74,11 +75,11 @@ Upkeep ≈ 16 biscuits/day.
 
 - **Home card** (Lyra, the default theme, first): sprite + equipped overlays, mood,
   biscuits. Drawing lives in one `drawDogCard()` so other themes can opt in later.
-- **Dog Care activity**: Feed / Treat / Play / Pet / Backpack / Pet Sitter / Cemetery /
-  Good Dogs / Retire (Senior only).
+- **Dog Care activity**: Feed / Treat / Play / Pet / Shelf / Pet Sitter / Cemetery /
+  Farmhouse / Retire (Senior only).
 - **Cemetery**: scrollable headstones — breed icon, name, final stage, days lived,
   total pages, favorite item.
-- **Good Dogs hall**: same stats, portrait instead of headstone.
+- **Farmhouse**: retired pets; same stats, portrait instead of headstone.
 - **Adopt**: breed revealed, name re-roll, confirm.
 
 ## 8. Storage
@@ -123,7 +124,7 @@ Upkeep ≈ 16 biscuits/day.
 1. `src/dog/` pure logic (state, decay, economy, sitter, loot, backpack) + host tests in `test/`.
 2. Persistence (`DogStore`).
 3. Reader hooks (biscuits, loot).
-4. Dog Care / Adopt / Cemetery / Good Dogs activities with placeholder sprites.
+4. Dog Care / Adopt / Cemetery / Farmhouse activities with placeholder sprites.
 5. Lyra Home card.
 6. Sprite converter script.
 
@@ -209,3 +210,44 @@ and adds a moon and stars. Puppies are drawn at about 60% of adult size.
   turn black) and clears a 2 px white gap around the pet so it reads against the rug.
 - **Build the pack:** `python3 scripts/dog_art/compose_scenes.py OUT --preview DIR`,
   then copy `OUT` to the SD card as `/dog/`.
+
+## 16. More attention, and the Shelf
+
+Playtesting asked for a pet that needs looking after more often, and for rewards
+that are about reading rather than outfits.
+
+- **Decay:** 25 points every 12 hours (`kSecondsPerPoint` 1728). A fresh pet at 80
+  runs out in about 38 hours, then has 72 hours before it dies.
+- **Reading drain:** each page change in the same book also drains hunger and
+  happiness by 5x the time spent on the page (`kReadingDrainExtra`), at most two
+  minutes' worth per page so a reader left open does not empty the pet. An hour of
+  reading costs about 12 points of each, and earns far more biscuits than that.
+  The sitter and the pet rock are exempt.
+- **Pet & Brush** every 2 hours.
+- **The Shelf** replaces the Backpack row. Twelve achievements, each a small 40x40
+  item drawn at 2x on a 4x3 bookshelf (`src/dog/DogTrophies.*`, generated from
+  `assets/dog/trophies/` by `scripts/dog_art/png_to_trophies.py`):
+
+  | Achievement | Item |
+  | --- | --- |
+  | Finish a book together | Dog Bookend |
+  | 100 / 500 / 1,000 pages together | Chewed Bookmark / Golden Bone / Good Dog Trophy |
+  | Finish 5 books together | Paw-Print Books |
+  | Read 7 local days in a row | Tiny Doghouse |
+  | Read 50 pages in one local day | Tennis Ball |
+  | Read between 22:00 and 04:00 | Reading Lamp |
+  | Read between 04:00 and 07:00 | Puppy Mug |
+  | Grow into an adult / a senior | Puppy Photo / Grey-Muzzle Portrait |
+  | Never hit 0 hunger for 7 days (sitter time excluded) | Well-Fed Bowl |
+
+  Books count once each, using the same paid-out ledger as loot. Day and hour
+  achievements need a trusted clock and use the Settings clock offset.
+- **Losing the shelf:** death and retirement empty the pet's shelf. `everEarned`
+  remembers every achievement any pet reached, and those spots show a dithered
+  shadow of the item. Spots nobody has earned show a question mark.
+- **Telling the player:** a new item shows "New on your shelf" on the Dog screen and
+  "New on the shelf!" on the Home card until the Shelf is opened. The Shelf opens on
+  the newest item.
+- **Loot:** finishing a book still rolls a backpack item in the background (the
+  backpack stays hidden), so nothing is lost if it comes back.
+

@@ -3,6 +3,7 @@
 #include <HalStorage.h>
 #include <Logging.h>
 
+#include <cstddef>
 #include <cstring>
 
 #include "DogNames.h"
@@ -17,6 +18,15 @@ constexpr size_t TRAILER_BYTES = 8;
 constexpr size_t PAYLOAD_BYTES = HEADER_BYTES + sizeof(dog::DogState);
 constexpr size_t FILE_BYTES = PAYLOAD_BYTES + TRAILER_BYTES;
 static_assert(PAYLOAD_BYTES <= 0xFFFF, "payload size is stored as u16");
+
+// Version 1 had no achievement fields. They were appended, so a version 1
+// state is the prefix of DogState that ends where `earned` starts.
+constexpr uint16_t VERSION_V1 = 1;
+constexpr size_t STATE_BYTES_V1 = offsetof(dog::DogState, earned);
+constexpr size_t PAYLOAD_BYTES_V1 = HEADER_BYTES + STATE_BYTES_V1;
+constexpr size_t FILE_BYTES_V1 = PAYLOAD_BYTES_V1 + TRAILER_BYTES;
+// Version 1 stats decayed 20 points/day; the stored seconds are rescaled.
+constexpr uint32_t SECONDS_PER_POINT_V1 = dog::kSecondsPerDay / 20;
 
 // One file-sized scratch buffer, static so a save does not put ~1.2 KB on the
 // main or render task stack. Only used on the main loop.
@@ -34,30 +44,43 @@ SlotInfo readSlot(const char* path, dog::DogState* out) {
   HalFile file;
   if (!Storage.openFileForRead(TAG, path, file)) return info;
   const size_t size = file.fileSize();
-  if (size != FILE_BYTES) {
+  const bool v1 = size == FILE_BYTES_V1;
+  if (size != FILE_BYTES && !v1) {
     LOG_ERR(TAG, "%s has unexpected size %u", path, static_cast<unsigned>(size));
     file.close();
     return info;
   }
-  const int n = file.read(gScratch, FILE_BYTES);
+  const int n = file.read(gScratch, size);
   file.close();
-  if (n != static_cast<int>(FILE_BYTES)) {
+  if (n != static_cast<int>(size)) {
     LOG_ERR(TAG, "Short read of %s", path);
     return info;
   }
+  const size_t payload = v1 ? PAYLOAD_BYTES_V1 : PAYLOAD_BYTES;
   if (progress_record::readU32(gScratch) != DogStore::MAGIC ||
-      progress_record::readU16(gScratch + 4) != DogStore::VERSION ||
-      progress_record::readU16(gScratch + 6) != PAYLOAD_BYTES) {
+      progress_record::readU16(gScratch + 4) != (v1 ? VERSION_V1 : DogStore::VERSION) ||
+      progress_record::readU16(gScratch + 6) != payload) {
     LOG_ERR(TAG, "%s has an unknown header", path);
     return info;
   }
-  if (progress_record::readU32(gScratch + PAYLOAD_BYTES + 4) != progress_record::crc32(gScratch, PAYLOAD_BYTES + 4)) {
+  if (progress_record::readU32(gScratch + payload + 4) != progress_record::crc32(gScratch, payload + 4)) {
     LOG_ERR(TAG, "%s failed its CRC; using the other slot", path);
     return info;
   }
   info.valid = true;
-  info.seq = progress_record::readU32(gScratch + PAYLOAD_BYTES);
-  if (out) memcpy(out, gScratch + HEADER_BYTES, sizeof(dog::DogState));
+  info.seq = progress_record::readU32(gScratch + payload);
+  if (out) {
+    *out = dog::DogState{};
+    memcpy(out, gScratch + HEADER_BYTES, v1 ? STATE_BYTES_V1 : sizeof(dog::DogState));
+    if (v1) {
+      // Same points, new decay rate; the well-fed week starts counting now.
+      out->hungerSeconds = out->hungerSeconds / SECONDS_PER_POINT_V1 * dog::kSecondsPerPoint;
+      out->happinessSeconds = out->happinessSeconds / SECONDS_PER_POINT_V1 * dog::kSecondsPerPoint;
+      out->wellFedSince = out->hungerSeconds > 0 ? out->lastTickTime : 0;
+      if (out->sitter) out->sitterStart = out->lastTickTime;
+      LOG_INF(TAG, "Upgraded %s from save version 1", path);
+    }
+  }
   return info;
 }
 
@@ -84,6 +107,9 @@ void sanitize(dog::DogState& s) {
   if (s.progressNext >= dog::kProgressCap) s.progressNext = 0;
   if (s.paidCount > dog::kPaidBooksCap) s.paidCount = dog::kPaidBooksCap;
   if (s.paidNext >= dog::kPaidBooksCap) s.paidNext = 0;
+  s.earned &= dog::kAllAchievements;
+  s.everEarned = (s.everEarned | s.earned) & dog::kAllAchievements;
+  s.unseen &= s.earned;
 }
 
 const char* memorialPath(const dog::MemorialKind kind) {

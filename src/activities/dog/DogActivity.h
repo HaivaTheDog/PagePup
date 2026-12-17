@@ -7,10 +7,11 @@
 #include "dog/DogPack.h"
 #include "util/ButtonNavigator.h"
 
-// The dog companion screen: care actions, adoption, backpack, loot choices,
-// the Cemetery and the Good Dogs hall. One activity with internal modes keeps
-// the RAM cost to a single small object; everything it shows lives in
-// DogStore's static state or is read from SD one record at a time.
+// The dog companion screen: care actions, adoption, the achievement shelf,
+// backpack and loot choices (hidden for now), the Cemetery and the Farmhouse.
+// One activity with internal modes keeps the RAM cost to a single small
+// object; everything it shows lives in DogStore's static state or is read
+// from SD one record at a time.
 class DogActivity final : public Activity {
  public:
   DogActivity(GfxRenderer& renderer, MappedInputManager& mappedInput) : Activity("Dog", renderer, mappedInput) {}
@@ -20,10 +21,10 @@ class DogActivity final : public Activity {
   void render(RenderLock&&) override;
 
  private:
-  enum class Mode : uint8_t { Main, Adopt, Backpack, ItemAction, PendingLoot, Memorial, Notice };
+  enum class Mode : uint8_t { Main, Adopt, Shelf, Backpack, ItemAction, PendingLoot, Memorial, Notice };
 
   // Main-mode rows, rebuilt from state each time (Retire only for Seniors).
-  enum class Row : uint8_t { Feed, Treat, Play, Pet, Backpack, Sitter, Cemetery, GoodDogs, Retire };
+  enum class Row : uint8_t { Feed, Treat, Play, Pet, Shelf, Backpack, Sitter, Cemetery, Farmhouse, Retire };
   static constexpr int kMaxRows = 10;
 
   Mode mode = Mode::Main;
@@ -32,7 +33,7 @@ class DogActivity final : public Activity {
   // Message shown under the stats (result of the last action), or nullptr.
   const char* status = nullptr;
   char notice[160] = {};
-  bool noticeRetired = false;  // cottage portrait instead of a headstone
+  bool noticeRetired = false;  // farmhouse portrait instead of a headstone
   char statusBuf[96] = {};
   bool retireArmed = false;
   // Adoption candidate.
@@ -93,5 +94,7 @@ class DogActivity final : public Activity {
   int drawSceneArt(const dog::DogState& s, int y) const;
   int drawDogPanel(int y) const;
   int drawAdoptPanel(int y) const;
+  // The bookshelf: one spot per achievement, then the selected one's details.
+  void drawShelf(int x, int y, int width) const;
   const char* headerTitle() const;
 };

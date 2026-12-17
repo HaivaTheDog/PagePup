@@ -11,6 +11,7 @@
 // save overwrites the older slot; a torn write fails its CRC and the other
 // slot, one save older, is read instead.
 //   payload = header (magic u32, version u16, payload size u16) + DogState bytes
+//   (version 1 files hold the shorter pre-achievement state and are upgraded on load)
 //   trailer = u32 sequence + u32 CRC-32 of payload + sequence
 //
 // dog_cemetery.bin / dog_retired.bin: append-only arrays of MemorialRecord.
@@ -26,7 +27,8 @@ class DogStore {
   static constexpr const char* CEMETERY_PATH = "/.crosspoint/dog_cemetery.bin";
   static constexpr const char* RETIRED_PATH = "/.crosspoint/dog_retired.bin";
   static constexpr uint32_t MAGIC = 0x31474F44;  // "DOG1"
-  static constexpr uint16_t VERSION = 1;
+  // 2: achievement fields appended; version 1 files are still read.
+  static constexpr uint16_t VERSION = 2;
 
   static DogStore& instance();
 
@@ -41,7 +43,7 @@ class DogStore {
   bool saveIfDirty();
   bool save();
 
-  // Appends to the cemetery or the Good Dogs hall depending on record.kind.
+  // Appends to the cemetery or the Farmhouse depending on record.kind.
   bool appendMemorial(const dog::MemorialRecord& record);
   uint16_t memorialCount(dog::MemorialKind kind) const;
   // index 0 is the newest record.

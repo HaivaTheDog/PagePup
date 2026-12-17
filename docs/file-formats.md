@@ -2341,7 +2341,7 @@ newer sequence number.
 | Offset | Size | Field |
 | --- | --- | --- |
 | 0 | 4 | Magic `0x31474F44` ("DOG1") |
-| 4 | 2 | Version, currently `1` |
+| 4 | 2 | Version, currently `2` |
 | 6 | 2 | Payload size in bytes (header + state) |
 | 8 | `sizeof(dog::DogState)` | Raw `dog::DogState` (`src/dog/DogState.h`) |
 | payload | 4 | Sequence number |
@@ -2353,8 +2353,15 @@ Stats are stored as seconds left, not points, so decay never drifts. `breed` ids
 sanitized on load (unknown breeds, items in the wrong slot, out-of-range names).
 A change to `DogState` must bump `VERSION`.
 
+Version 2 appended the achievement fields (`earned`, `everEarned`, `unseen`,
+`wellFedSince`, `sitterStart`, `lastReadDay`, `booksFinished`, `streakDays`,
+`pagesToday`). A version 1 file is the same layout without them: it is read,
+the stat seconds are rescaled from the old 20 points/day to 50, and the next save
+writes version 2. `earned` and `everEarned` are bit sets indexed by
+`dog::Achievement` (append only).
+
 `/.crosspoint/dog_cemetery.bin` (dogs that died) and
-`/.crosspoint/dog_retired.bin` (Good Dogs) are append-only arrays of 16-byte
+`/.crosspoint/dog_retired.bin` (the Farmhouse) are append-only arrays of 16-byte
 `dog::MemorialRecord` values, oldest first. An append first trims a torn
 trailing record so records stay aligned.
 

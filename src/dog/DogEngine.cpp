@@ -49,6 +49,67 @@ MemorialRecord makeRecord(const DogState& s, const MemorialKind kind, const uint
   return r;
 }
 
+// Marks an achievement for this pet and for the all-time shelf.
+void award(DogState& s, const Achievement a) {
+  const uint32_t bit = achievementBit(a);
+  if (s.earned & bit) return;
+  s.earned |= bit;
+  s.everEarned |= bit;
+  s.unseen |= bit;
+}
+
+// Achievements that follow from counters: pages, growth and books.
+void awardProgress(DogState& s) {
+  if (s.totalPages >= 100) award(s, Achievement::Pages100);
+  if (s.totalPages >= 500) award(s, Achievement::Pages500);
+  if (s.totalPages >= 1000) award(s, Achievement::Pages1000);
+  if (s.totalPages >= kAdultPages) award(s, Achievement::GrownUp);
+  if (s.totalPages >= kSeniorPages) award(s, Achievement::Senior);
+  if (s.booksFinished >= 1) award(s, Achievement::FirstBook);
+  if (s.booksFinished >= kBooksForShelf) award(s, Achievement::Books5);
+}
+
+// Hunger at 0 stops the well-fed run; a full week without it earns the bowl.
+void checkWellFed(DogState& s, const uint32_t now) {
+  if (s.hungerSeconds == 0) {
+    s.wellFedSince = 0;
+    return;
+  }
+  if (s.wellFedSince != 0 && now > s.wellFedSince && now - s.wellFedSince >= kWellFedSeconds) {
+    award(s, Achievement::WellFed);
+  }
+}
+
+// Spending time on a page makes the pet hungrier and sadder (reading drain).
+void drainForReading(DogState& s, const uint32_t dwellMs) {
+  if (!s.hasDog || s.sitter || isPetRock(s.breed)) return;
+  const uint32_t ms = dwellMs > kReadingDrainMaxDwellMs ? kReadingDrainMaxDwellMs : dwellMs;
+  const uint32_t drain = ms / 1000 * kReadingDrainExtra;
+  if (drain == 0) return;
+  s.hungerSeconds = s.hungerSeconds > drain ? s.hungerSeconds - drain : 0;
+  s.happinessSeconds = s.happinessSeconds > drain ? s.happinessSeconds - drain : 0;
+  if (s.hungerSeconds == 0) s.wellFedSince = 0;
+}
+
+// Day streak, pages per day and the time-of-day achievements.
+void noteReadingDay(DogState& s, const LocalClock& clock) {
+  if (!clock.valid || clock.day == 0) return;
+  if (s.lastReadDay == clock.day) {
+    if (s.pagesToday < 0xFFFF) ++s.pagesToday;
+  } else {
+    const bool nextDay = s.lastReadDay != 0 && clock.day == s.lastReadDay + 1;
+    s.streakDays = nextDay && s.streakDays < 0xFFFF ? static_cast<uint16_t>(s.streakDays + 1) : 1;
+    s.lastReadDay = clock.day;
+    s.pagesToday = 1;
+  }
+  if (s.pagesToday >= kBigDayPages) award(s, Achievement::BigDay);
+  if (s.streakDays >= kStreakDays) award(s, Achievement::Streak7);
+  if (clock.minute >= kNightOwlFromMinute || clock.minute < kEarlyBirdFromMinute) award(s, Achievement::NightOwl);
+  if (clock.minute >= kEarlyBirdFromMinute && clock.minute < kEarlyBirdUntilMinute) {
+    award(s, Achievement::EarlyBird);
+  }
+}
+
 void clearActiveDog(DogState& s) {
   s.hasDog = false;
   s.sitter = false;
@@ -61,6 +122,15 @@ void clearActiveDog(DogState& s) {
   s.starvingSeconds = 0;
   s.totalPages = 0;
   memset(s.itemPages, 0, sizeof(s.itemPages));
+  // The shelf belongs to the pet; everEarned keeps the shadows.
+  s.earned = 0;
+  s.unseen = 0;
+  s.wellFedSince = 0;
+  s.sitterStart = 0;
+  s.lastReadDay = 0;
+  s.booksFinished = 0;
+  s.streakDays = 0;
+  s.pagesToday = 0;
 }
 
 void clearInventory(DogState& s) {
@@ -109,7 +179,7 @@ void markPaid(DogState& s, const uint32_t bookHash) {
   s.paidNext = static_cast<uint8_t>((s.paidNext + 1) % kPaidBooksCap);
 }
 
-bool creditPage(DogState& s, const uint32_t bookHash, const uint32_t position) {
+bool creditPage(DogState& s, const uint32_t bookHash, const uint32_t position, const LocalClock& clock) {
   if (!s.hasDog || s.sitter) return false;
   BookProgress& entry = progressFor(s, bookHash);
   if (position < entry.nextUncredited) return false;
@@ -119,6 +189,8 @@ bool creditPage(DogState& s, const uint32_t bookHash, const uint32_t position) {
     if (isRealItem(item)) ++s.itemPages[itemIndex(item)];
   }
   addBiscuits(s, 1);
+  awardProgress(s);
+  noteReadingDay(s, clock);
   return true;
 }
 
@@ -136,6 +208,7 @@ void adopt(DogState& s, const Breed breed, const uint8_t nameIndex, const uint32
   s.happinessSeconds = pointsToSeconds(start);
   s.birthTime = now;
   s.lastTickTime = now;
+  s.wellFedSince = now;
   s.needsResync = (now == 0);
 }
 
@@ -174,6 +247,7 @@ TickOutcome tick(DogState& s, const uint32_t now) {
     s.hungerSeconds = kStatMaxSeconds;
     s.happinessSeconds = kStatMaxSeconds;
     s.starvingSeconds = 0;
+    checkWellFed(s, now);
     return out;
   }
   if (s.sitter) {
@@ -191,8 +265,10 @@ TickOutcome tick(DogState& s, const uint32_t now) {
 
   if (s.hungerSeconds >= elapsed) {
     s.hungerSeconds -= elapsed;
+    checkWellFed(s, now);
     return out;
   }
+  s.wellFedSince = 0;
   const uint32_t starvedFor = elapsed - s.hungerSeconds;
   s.hungerSeconds = 0;
   const uint64_t starving = static_cast<uint64_t>(s.starvingSeconds) + starvedFor;
@@ -320,11 +396,13 @@ CareResult perform(DogState& s, const CareAction action, const uint32_t now) {
     case CareAction::Feed:
       addStat(s.hungerSeconds, kFeedHunger);
       s.starvingSeconds = 0;
+      if (s.wellFedSince == 0) s.wellFedSince = now;
       break;
     case CareAction::Treat:
       addStat(s.hungerSeconds, kTreatHunger);
       addStat(s.happinessSeconds, kTreatHappiness);
       s.starvingSeconds = 0;
+      if (s.wellFedSince == 0) s.wellFedSince = now;
       break;
     case CareAction::Play:
       addStat(s.happinessSeconds, kPlayHappiness);
@@ -345,24 +423,32 @@ void setSitter(DogState& s, const bool on, const uint32_t now) {
     tick(s, now);
     if (!s.hasDog) return;
     s.sitter = true;
+    s.sitterStart = now;
     return;
   }
   s.sitter = false;
-  // Sitter time must not count as elapsed decay.
+  // Sitter time must not count as elapsed decay, nor toward the well-fed week.
   if (now == 0) {
     s.needsResync = true;
+    s.wellFedSince = 0;
   } else {
     s.lastTickTime = now;
+    if (s.wellFedSince != 0) {
+      s.wellFedSince = (s.sitterStart != 0 && now > s.sitterStart) ? s.wellFedSince + (now - s.sitterStart) : now;
+    }
   }
+  s.sitterStart = 0;
 }
 
 // ---- Reading ---------------------------------------------------------------
 
 bool notePageShown(DogState& s, PageCreditTracker& t, const uint32_t bookHash, const uint32_t position,
-                   const uint32_t nowMs) {
+                   const uint32_t nowMs, const LocalClock& clock) {
   bool credited = false;
-  if (t.active && t.bookHash == bookHash && position > t.position && nowMs - t.shownAtMs >= kPageDwellMs) {
-    credited = creditPage(s, bookHash, t.position);
+  if (t.active && t.bookHash == bookHash && position != t.position) {
+    const uint32_t dwellMs = nowMs - t.shownAtMs;
+    drainForReading(s, dwellMs);
+    if (position > t.position && dwellMs >= kPageDwellMs) credited = creditPage(s, bookHash, t.position, clock);
   }
   t.active = true;
   t.bookHash = bookHash;
@@ -383,6 +469,8 @@ LootOutcome onBookCompleted(DogState& s, const uint32_t bookHash, const uint32_t
     return out;
   }
   markPaid(s, bookHash);
+  if (s.booksFinished < 0xFFFF) ++s.booksFinished;
+  awardProgress(s);
   out.item = rollItem(roll);
   const int free = findFreeBackpackSlot(s);
   if (free >= 0) {
@@ -436,6 +524,24 @@ uint8_t backpackFreeCount(const DogState& s) {
   uint8_t count = 0;
   for (const Item item : s.backpack) {
     if (item == Item::None) ++count;
+  }
+  return count;
+}
+
+// ---- Achievements --------------------------------------------------------
+
+bool hasEarned(const DogState& s, const Achievement a) { return (s.earned & achievementBit(a)) != 0; }
+
+bool everEarned(const DogState& s, const Achievement a) { return (s.everEarned & achievementBit(a)) != 0; }
+
+uint32_t unseenAchievements(const DogState& s) { return s.unseen & s.earned; }
+
+void markShelfSeen(DogState& s) { s.unseen = 0; }
+
+uint8_t earnedCount(const DogState& s) {
+  uint8_t count = 0;
+  for (uint8_t i = 0; i < kAchievementCount; ++i) {
+    if (s.earned & (1u << i)) ++count;
   }
   return count;
 }

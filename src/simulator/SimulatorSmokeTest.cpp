@@ -4054,6 +4054,44 @@ class SimulatorSmokeTest {
       captureStatusBarScreen("dog_home_settings");
       home.onExit();
     }
+    {
+      // The shelf: some items earned by this pet, shadows from past pets.
+      auto& s = DOG_STORE.state();
+      s = dog::DogState{};
+      dog::adopt(s, dog::Breed::Corgi, 3, dog::app::now() ? dog::app::now() : 1000);
+      s.totalPages = 260;
+      s.biscuits = 42;
+      using A = dog::Achievement;
+      s.earned = dog::achievementBit(A::FirstBook) | dog::achievementBit(A::Pages100) |
+                 dog::achievementBit(A::BigDay) | dog::achievementBit(A::GrownUp) | dog::achievementBit(A::NightOwl);
+      s.everEarned = s.earned | dog::achievementBit(A::Pages500) | dog::achievementBit(A::Streak7) |
+                     dog::achievementBit(A::EarlyBird) | dog::achievementBit(A::WellFed);
+      s.unseen = dog::achievementBit(A::BigDay);
+      DogActivity screen(renderer, input);
+      screen.onEnter();
+      screen.render(std::move(lock));
+      captureStatusBarScreen("dog_shelf_main");
+      renderer.clearScreen();
+      dog::home::drawCard(renderer, 20, 40, renderer.getScreenWidth() - 40);
+      captureStatusBarScreen("dog_shelf_card");
+      auto press = [&](const MappedInputManager::Button button) {
+        input.simulatorInjectPress(button);
+        screen.loop();
+        input.simulatorClearInputFrame();
+        input.simulatorInjectRelease(button);
+        screen.loop();
+        input.simulatorClearInputFrame();
+      };
+      for (int i = 0; i < 4; ++i) press(MappedInputManager::Button::Down);  // to the Shelf row
+      press(MappedInputManager::Button::Confirm);
+      screen.render(std::move(lock));
+      captureStatusBarScreen("dog_shelf");  // opens on the new Tennis Ball
+      for (int i = 0; i < 4; ++i) press(MappedInputManager::Button::Up);  // to the Golden Bone shadow
+      screen.render(std::move(lock));
+      captureStatusBarScreen("dog_shelf_shadow");
+      if (dog::unseenAchievements(s) != 0) fail("Opening the shelf should mark items seen");
+      screen.onExit();
+    }
     DOG_STORE.state() = dog::DogState{};
     DogActivity adopt(renderer, input);
     adopt.onEnter();

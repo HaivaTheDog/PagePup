@@ -67,15 +67,23 @@ constexpr Slot slotOf(const Item item) { return static_cast<Slot>((static_cast<u
 constexpr uint8_t itemIndex(const Item item) { return static_cast<uint8_t>(item) - 1; }
 
 // --- Time & stats ---------------------------------------------------------
-// Stats decay 20 points/day, i.e. one point every 4320 s. They are stored as
-// "seconds of stat remaining" so decay is exact integer math with no drift.
+// Stats decay 50 points/day (25 every 12 hours), i.e. one point every 1728 s.
+// They are stored as "seconds of stat remaining" so decay is exact integer
+// math with no drift. Save version 1 used 20 points/day; DogStore rescales.
 constexpr uint32_t kSecondsPerDay = 86400;
-constexpr uint32_t kSecondsPerPoint = kSecondsPerDay / 20;
+constexpr uint32_t kPointsPerDay = 50;
+constexpr uint32_t kSecondsPerPoint = kSecondsPerDay / kPointsPerDay;
 constexpr uint8_t kStatMaxPoints = 100;
 constexpr uint32_t kStatMaxSeconds = kStatMaxPoints * kSecondsPerPoint;
 constexpr uint8_t kAdoptStartPoints = 80;
-// Death after 120 hours continuously at 0 hunger.
-constexpr uint32_t kStarveDeathSeconds = 120u * 3600u;
+// Death after 72 hours continuously at 0 hunger.
+constexpr uint32_t kStarveDeathSeconds = 72u * 3600u;
+
+// While reading, hunger and happiness drain this many extra seconds per second
+// spent on a page (so 6x as fast in total). A page counts for at most
+// kReadingDrainMaxDwellMs so a reader left open does not empty the pet.
+constexpr uint32_t kReadingDrainExtra = 5;
+constexpr uint32_t kReadingDrainMaxDwellMs = 120000;
 
 // --- Mood thresholds (points) ---------------------------------------------
 constexpr uint8_t kHappyMoodMin = 60;
@@ -102,12 +110,40 @@ constexpr uint8_t kPlayHungerCost = 5;
 constexpr uint8_t kPlayBlockedAbove = 90;
 
 constexpr uint8_t kPetHappiness = 5;
-constexpr uint32_t kPetCooldownSeconds = 4u * 3600u;
+constexpr uint32_t kPetCooldownSeconds = 2u * 3600u;
 
 // --- Inventory & ledgers ---------------------------------------------------
 constexpr uint8_t kBackpackSize = 6;
 constexpr uint16_t kDiscardRefund = 10;
 constexpr uint8_t kPaidBooksCap = 128;  // books that already paid loot (ring)
 constexpr uint8_t kProgressCap = 32;    // books with a furthest-page record (ring)
+
+// --- Achievements (the shelf) -----------------------------------------------
+// Ids are bit positions in DogState::earned / everEarned: append, never renumber.
+enum class Achievement : uint8_t {
+  FirstBook = 0,  // finish a book together
+  Pages100,       // 100 pages together
+  Pages500,
+  Pages1000,
+  Books5,     // finish 5 books together
+  Streak7,    // read on 7 days in a row
+  BigDay,     // read kBigDayPages pages in one day
+  NightOwl,   // read between 22:00 and 04:00
+  EarlyBird,  // read between 04:00 and 07:00
+  GrownUp,    // grow up to an adult
+  Senior,     // grow up to a senior
+  WellFed,    // never hit 0 hunger for kWellFedSeconds
+};
+constexpr uint8_t kAchievementCount = 12;
+constexpr uint32_t kAllAchievements = (1u << kAchievementCount) - 1;
+constexpr uint32_t achievementBit(const Achievement a) { return 1u << static_cast<uint8_t>(a); }
+
+constexpr uint16_t kBigDayPages = 50;
+constexpr uint16_t kStreakDays = 7;
+constexpr uint16_t kBooksForShelf = 5;
+constexpr uint32_t kWellFedSeconds = 7u * kSecondsPerDay;
+constexpr uint16_t kNightOwlFromMinute = 22 * 60;  // until kEarlyBirdFromMinute
+constexpr uint16_t kEarlyBirdFromMinute = 4 * 60;
+constexpr uint16_t kEarlyBirdUntilMinute = 7 * 60;
 
 }  // namespace dog

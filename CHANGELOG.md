@@ -6,6 +6,12 @@
 - Adopt a Dalmatian, Corgi or Golden Retriever too, or, one time in 100, a chameleon. Lose three dogs in a row and the shelter hands you a pet rock that never gets hungry and can retire whenever you like. The Dog screen now shows a cozy room whose window follows day and night.
 - Copy the optional dog art pack to `/dog/` on the SD card for full-width illustrated scenes. The dog now stands, sits, sleeps, mopes when hungry and perks up after you care for it, with art for every breed, the chameleon (now perched on its branch) and the pet rock.
 - The Home entry is now called PagePup and has a paw icon; the settings switch is also called PagePup and now sits under System > Device. While the pet sitter has your pet, the room stands empty. The backpack is hidden for now; items you find are still kept for later.
+- Fill your pet's bookshelf. Twelve dog-and-book achievements (your first finished book together, 100 to 1,000 pages, a 7-day reading streak, a late-night or early-morning read, growing up, a week without going hungry and more) each put a little item on the Shelf. When a pet dies or retires its shelf is emptied, and a faded shadow marks every spot some pet has earned.
+- Retired pets now move to the Farmhouse (it was the Good Dogs hall).
+
+### Changed
+
+- Pets need more attention: hunger and happiness drop 25 points every 12 hours, and six times as fast while you read. A pet now dies after 3 days without food instead of 5, and Pet & Brush can be used every 2 hours instead of 4.
 
 ## [v2.0.0] - 2026-11-24
 
