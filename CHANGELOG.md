@@ -11,6 +11,9 @@
 
 ### Changed
 
+- The PagePup Home card uses two columns, so biscuits, hunger and happiness no longer overflow the box at three digits.
+- The Pet & Brush cooldown message names your pet and says how many minutes are left.
+- Farmhouse is now called The Farmhouse.
 - Pets need more attention: a full pet is empty after 16 hours and dies after a further day without food.
 - Biscuits are scarcer: one for every 5 new pages instead of every page. Pet & Brush can be used every 2 hours instead of 4.
 - The biscuit wallet holds 250 instead of 150.

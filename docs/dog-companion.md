@@ -16,7 +16,8 @@ CrossInk scope (`SCOPE.md`: no games), so keep reader-code touch points minimal.
   while running).
 - Moods: Happy / Okay / Hungry or Sad (a stat at 0) / Deceased.
 - **Old age never kills.** A Senior can be **Retired** by choice → moves to the
-  **Farmhouse** ("moved to the farmhouse"), separate from the Cemetery.
+  **The Farmhouse** ("moved to The Farmhouse"), separate from the Cemetery. The pet
+  rock is instead "released to the garden" (same list, different wording).
 
 ## 2. Death
 
@@ -252,3 +253,13 @@ that are about reading rather than outfits.
 - **Loot:** finishing a book still rolls a backpack item in the background (the
   backpack stays hidden), so nothing is lost if it comes back.
 
+
+## 17. Home card and small wording fixes
+
+- The Home card has two columns: art, name and mood on the left; Biscuits,
+  Hunger and Happiness on the right with values right-aligned, so three-digit
+  values never overflow. Starving and new-shelf alerts sit on the bottom row.
+- The Pet & Brush cooldown says "<name> just had some love. Try again in N min."
+- The chameleon passes as "A... puppy?" ("What a weird-looking dog...") on the
+  adoption screen, and is revealed as a chameleon once adopted.
+- The pet rock's retire row reads "Release to the Garden".

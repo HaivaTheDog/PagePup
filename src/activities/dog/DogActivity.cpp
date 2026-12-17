@@ -107,7 +107,7 @@ const char* careMessage(const dog::CareResult result) {
     case dog::CareResult::TooHungry:
       return tr(STR_DOG_MSG_TOO_HUNGRY);
     case dog::CareResult::Cooldown:
-      return tr(STR_DOG_MSG_COOLDOWN);
+      return nullptr;  // formatted with the name and time left by the caller
     case dog::CareResult::NoTrustedTime:
       return tr(STR_DOG_MSG_NO_TIME);
   }
@@ -428,6 +428,13 @@ void DogActivity::activateMain() {
   auto care = [&](const dog::CareAction action) {
     const dog::CareResult result = dog::perform(state(), action, now);
     status = careMessage(result);
+    if (result == dog::CareResult::Cooldown) {
+      const uint32_t since = now - state().lastPetTime;
+      const uint32_t left = since < dog::kPetCooldownSeconds ? dog::kPetCooldownSeconds - since : 0;
+      snprintf(statusBuf, sizeof(statusBuf), tr(STR_DOG_MSG_COOLDOWN_FORMAT), dog::dogName(state().nameIndex),
+               static_cast<unsigned>((left + 59) / 60));
+      status = statusBuf;
+    }
     if (result == dog::CareResult::Ok) justCaredFor = true;
     dog::app::commit();
   };
@@ -476,14 +483,17 @@ void DogActivity::activateMain() {
     case Row::Retire: {
       if (!retireArmed) {
         retireArmed = true;
-        status = tr(STR_DOG_CONFIRM_RETIRE);
+        status = dog::isPetRock(state().breed) ? tr(STR_DOG_CONFIRM_RELEASE) : tr(STR_DOG_CONFIRM_RETIRE);
         break;
       }
+      // The pet rock goes out to the garden instead of the farmhouse.
+      const bool rock = dog::isPetRock(state().breed);
       const dog::MemorialRecord record = dog::retire(state(), now);
       DOG_STORE.appendMemorial(record);
       dog::app::commit();
       char text[sizeof(notice)];
-      snprintf(text, sizeof(text), tr(STR_DOG_RETIRED_FORMAT), dog::dogName(record.nameIndex));
+      snprintf(text, sizeof(text), rock ? tr(STR_DOG_RELEASED_FORMAT) : tr(STR_DOG_RETIRED_FORMAT),
+               dog::dogName(record.nameIndex));
       showNotice(text, true);
       break;
     }
@@ -496,7 +506,8 @@ void DogActivity::activateAdopt() {
       dog::adopt(state(), adoptBreed, adoptName, dog::app::now());
       dog::app::commit();
       enterMode(Mode::Main);
-      status = tr(STR_DOG_MSG_WELCOME);
+      // The chameleon passes as a dog until it comes home.
+      status = adoptBreed == dog::Breed::Chameleon ? tr(STR_DOG_CHAMELEON_REVEAL) : tr(STR_DOG_MSG_WELCOME);
       break;
     case 1:
       adoptName = dog::rerollName(adoptName, dog::app::random32());
@@ -610,7 +621,7 @@ void DogActivity::rowLabel(const int index, char* buf, const size_t size) const 
           snprintf(buf, size, "%s", tr(STR_DOG_FARMHOUSE));
           return;
         case Row::Retire:
-          snprintf(buf, size, "%s", tr(STR_DOG_RETIRE));
+          snprintf(buf, size, "%s", dog::isPetRock(state().breed) ? tr(STR_DOG_RELEASE) : tr(STR_DOG_RETIRE));
           return;
       }
       return;
@@ -737,7 +748,11 @@ int DogActivity::drawAdoptPanel(int y) const {
   renderer.drawCenteredText(UI_12_FONT_ID, y, dog::dogName(adoptName), true, EpdFontFamily::BOLD);
   y += renderer.getLineHeight(UI_12_FONT_ID) + 4;
   char line[96];
-  describe(adoptBreed, dog::Stage::Puppy, line, sizeof(line));
+  if (adoptBreed == dog::Breed::Chameleon) {
+    snprintf(line, sizeof(line), "%s", tr(STR_DOG_ADOPT_CHAMELEON_KIND));
+  } else {
+    describe(adoptBreed, dog::Stage::Puppy, line, sizeof(line));
+  }
   renderer.drawCenteredText(UI_10_FONT_ID, y, line);
   y += lineHeight + 4;
   const char* prompt = tr(STR_DOG_ADOPT_PROMPT);
