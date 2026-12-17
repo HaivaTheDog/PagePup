@@ -2365,6 +2365,7 @@ copied to `/dog/` on the SD card. Each file is one finished scene (room and pet)
 
 ```
 /dog/<pet>_<stage>_<pose>_<day|night>.bmp
+/dog/room_<day|night>.bmp   the empty room, shown while the pet sitter has the pet
 /dog/pack.txt          "crossink-dog-pack 1"
 ```
 

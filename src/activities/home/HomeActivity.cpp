@@ -240,7 +240,7 @@ void appendHomeMenuItems(HomeMenuEntries& items, bool hasPlugins, bool hasReadin
                          bool hasClippings) {
   items.push({tr(STR_BROWSE_FILES), Folder, HomeMenuAction::BrowseFiles});
   items.push({tr(STR_LIBRARY), Library, HomeMenuAction::Library});
-  if (dog::app::enabled()) items.push({tr(STR_DOG_MENU), BookCheck, HomeMenuAction::Dog});
+  if (dog::app::enabled()) items.push({tr(STR_DOG_MENU), Paw, HomeMenuAction::Dog});
 
   if (hasPlugins) {
     items.push({tr(STR_PLUGINS), UIIcon::Plugins, HomeMenuAction::Plugins});
@@ -269,7 +269,7 @@ HomeMenuEntries buildMinimalMenuItems(bool hasPlugins, bool hasReadingStats, boo
   } else {
     items.push({tr(STR_LIBRARY), Library, HomeMenuAction::Library});
   }
-  if (dog::app::enabled()) items.push({tr(STR_DOG_MENU), BookCheck, HomeMenuAction::Dog});
+  if (dog::app::enabled()) items.push({tr(STR_DOG_MENU), Paw, HomeMenuAction::Dog});
 
   if (hasPlugins) {
     items.push({tr(STR_PLUGINS), UIIcon::Plugins, HomeMenuAction::Plugins});

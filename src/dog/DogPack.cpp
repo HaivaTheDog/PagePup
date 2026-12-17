@@ -57,17 +57,28 @@ bool SceneBuffer::load(const Breed breed, const Stage stage, const Pose pose, co
     char path[sizeof(path_)];
     snprintf(path, sizeof(path), "/dog/%s_%s_%s_%s.bmp", kPetNames[breedIdx], kStageNames[stageIdx],
              kPoseNames[static_cast<uint8_t>(p)], night ? "night" : "day");
-    if (loaded_ && strcmp(path, path_) == 0) return true;
-    if (loadFile(path)) {
-      strncpy(path_, path, sizeof(path_) - 1);
-      path_[sizeof(path_) - 1] = '\0';
-      loaded_ = true;
-      return true;
-    }
+    if (loadPath(path)) return true;
   }
   loaded_ = false;
   path_[0] = '\0';
   return false;
+}
+
+bool SceneBuffer::loadRoom(const bool night) {
+  if (!pixels_) return false;
+  if (loadPath(night ? "/dog/room_night.bmp" : "/dog/room_day.bmp")) return true;
+  loaded_ = false;
+  path_[0] = '\0';
+  return false;
+}
+
+bool SceneBuffer::loadPath(const char* path) {
+  if (loaded_ && strcmp(path, path_) == 0) return true;
+  if (!loadFile(path)) return false;
+  strncpy(path_, path, sizeof(path_) - 1);
+  path_[sizeof(path_) - 1] = '\0';
+  loaded_ = true;
+  return true;
 }
 
 bool SceneBuffer::loadFile(const char* path) {

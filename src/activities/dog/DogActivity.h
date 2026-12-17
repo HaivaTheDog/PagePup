@@ -66,6 +66,7 @@ class DogActivity final : public Activity {
     dog::Breed breed;
     dog::Stage stage;
     dog::Pose pose;
+    bool room;  // the empty room (pet sitter) instead of a pet
     bool night;
     uint16_t key;
   };

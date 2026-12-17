@@ -15,6 +15,7 @@ Inputs, all under assets/dog/pack/:
 
 Output (copy OUT_DIR to the SD card as /dog/):
   <pet>_<stage>_<pose>_<day|night>.bmp   480x288, 1-bit
+  room_<day|night>.bmp                   the empty room (pet sitter)
   pack.txt                               format version and the file list
 """
 import argparse
@@ -161,6 +162,11 @@ def main():
     if args.preview:
         args.preview.mkdir(parents=True, exist_ok=True)
     names = []
+    # The empty room, shown while the pet sitter has the pet.
+    for when, room in rooms.items():
+        name = f"room_{when}.bmp"
+        save_bmp(room, args.out / name)
+        names.append(name)
     for pet_path in sorted((PACK / "pets").glob("*.png")):
         pet = to_bits(Image.open(pet_path))
         stems = [pet_path.stem]

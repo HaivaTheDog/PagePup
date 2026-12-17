@@ -77,6 +77,11 @@ void drawScene(const GfxRenderer& renderer, const DogState& state, const int x, 
 
   // 0. The room, when asked for.
   if (room != Room::None) drawSprite(renderer, *sprites::kRoomTable[room == Room::Night ? 1 : 0], x, y, scale);
+  // The dog is away with the sitter: an empty room and the sitter badge.
+  if (state.sitter) {
+    drawSprite(renderer, sprites::kIconSitter, x + kBadgeX * scale, y + kBadgeY * scale, scale);
+    return;
+  }
   const Stage stage = stageOf(state);
   const uint8_t breed = static_cast<uint8_t>(state.breed) % sprites::kDogBreeds;
   const uint8_t dogIndex = breed * sprites::kDogStages + static_cast<uint8_t>(stage);

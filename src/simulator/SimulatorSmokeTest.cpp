@@ -4025,6 +4025,24 @@ class SimulatorSmokeTest {
       dog::home::drawCard(renderer, 20, 40, renderer.getScreenWidth() - 40);
       captureStatusBarScreen((std::string(pose.name) + "_card").c_str());
     }
+    {
+      // With the pet sitter the pet is away: the room stands empty.
+      auto& s = DOG_STORE.state();
+      s = dog::DogState{};
+      dog::adopt(s, dog::Breed::Husky, 3, dog::app::now() ? dog::app::now() : 1000);
+      s.sitter = true;
+      DogActivity screen(renderer, input);
+      screen.onEnter();
+      screen.render(std::move(lock));
+      captureStatusBarScreen("dog_sitter");
+      screen.onExit();
+      // Home with the Page-Up entry and the card.
+      HomeActivity home(renderer, input);
+      home.onEnter();
+      home.render(std::move(lock));
+      captureStatusBarScreen("dog_home");
+      home.onExit();
+    }
     DOG_STORE.state() = dog::DogState{};
     DogActivity adopt(renderer, input);
     adopt.onEnter();

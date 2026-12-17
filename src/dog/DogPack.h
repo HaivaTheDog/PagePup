@@ -30,12 +30,16 @@ class SceneBuffer {
   // missing, so the caller can fall back to the built-in sprites. Re-loading
   // the same file is a no-op.
   bool load(Breed breed, Stage stage, Pose pose, bool night);
+  // Loads the empty room (/dog/room_<day|night>.bmp), shown while the pet
+  // sitter has the pet.
+  bool loadRoom(bool night);
   bool loaded() const { return loaded_; }
   // Draws the loaded scene with its top-left at (x, y).
   void draw(const GfxRenderer& renderer, int x, int y) const;
 
  private:
   bool loadFile(const char* path);
+  bool loadPath(const char* path);
 
   std::unique_ptr<uint8_t[]> pixels_;  // 1 bit per pixel, MSB first, 1 = black
   bool loaded_ = false;

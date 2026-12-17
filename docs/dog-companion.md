@@ -185,7 +185,13 @@ screen now prefers finished 480x288 scenes from the SD card (format in
 `scripts/dog_art/compose_scenes.py`; the night version blacks out the window glass
 and adds a moon and stars. Puppies are drawn at about 60% of adult size.
 
-- **Poses** (`dog::choosePose`): with the sitter it sleeps; right after a successful
+- **Pet sitter:** the pet is away, so the screen shows the empty room
+  (`room_<day|night>.bmp`); the built-in fallback draws only the room and sitter badge.
+- **Backpack hidden:** the Backpack row, the loot message and the backpack-full swap
+  screen are off (`kShowBackpack` in `DogActivity.cpp`). Items are still found and
+  kept, so turning it back on later restores everything.
+- **Home menu:** the entry is called Page-Up and uses Lucide's `paw-print` icon.
+- **Poses** (`dog::choosePose`): right after a successful
   care action it is happy; hungry or sad shows the sad pose; at night it sleeps; okay
   sits; otherwise it alternates stand and sit by the hour.
 - **Items are paused in the scene:** pack scenes do not draw wearables, toys or

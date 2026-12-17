@@ -17,6 +17,9 @@ namespace {
 
 using dog::Item;
 
+// Backpack and item screens are hidden for now (see mainRows()).
+constexpr bool kShowBackpack = false;
+
 // The Care screen shows the dog bigger than the Home card.
 constexpr int kSceneScale = 3;
 
@@ -128,7 +131,7 @@ void DogActivity::onEnter() {
     showNotice(text);
   } else if (!state().hasDog) {
     startAdoption();
-  } else if (dog::isRealItem(state().pendingItem)) {
+  } else if (kShowBackpack && dog::isRealItem(state().pendingItem)) {
     enterMode(Mode::PendingLoot);
   } else {
     enterMode(Mode::Main);
@@ -136,7 +139,7 @@ void DogActivity::onEnter() {
   if (dog::app::hasLootAnnouncement()) {
     const dog::LootOutcome loot = dog::app::takeLootAnnouncement();
     snprintf(statusBuf, sizeof(statusBuf), tr(STR_DOG_LOOT_FORMAT), itemName(loot.item));
-    if (mode == Mode::Main) status = statusBuf;
+    if (kShowBackpack && mode == Mode::Main) status = statusBuf;
   }
   scene.allocate();
   updateScene();
@@ -158,7 +161,9 @@ int DogActivity::mainRows(Row* out) const {
   out[n++] = Row::Treat;
   out[n++] = Row::Play;
   out[n++] = Row::Pet;
-  out[n++] = Row::Backpack;
+  // The backpack is hidden for now: items are still found and kept, but
+  // there is no screen for them until wearing them looks right.
+  if (kShowBackpack) out[n++] = Row::Backpack;
   out[n++] = Row::Sitter;
   out[n++] = Row::Cemetery;
   out[n++] = Row::GoodDogs;
@@ -238,6 +243,7 @@ void DogActivity::loadMemorialPage() {
 bool DogActivity::sceneTarget(SceneTarget& out) const {
   // The adopt screen previews the candidate puppy; the main screen shows the dog.
   out.night = dog::app::isNight();
+  out.room = mode != Mode::Adopt && state().hasDog && state().sitter;
   if (mode == Mode::Adopt) {
     out.breed = adoptBreed;
     out.stage = dog::Stage::Puppy;
@@ -251,6 +257,7 @@ bool DogActivity::sceneTarget(SceneTarget& out) const {
   }
   out.key = static_cast<uint16_t>(static_cast<uint8_t>(out.breed) << 8 | static_cast<uint8_t>(out.stage) << 5 |
                                   static_cast<uint8_t>(out.pose) << 1 | (out.night ? 1 : 0));
+  if (out.room) out.key = static_cast<uint16_t>(0x8000 | (out.night ? 1 : 0));
   return true;
 }
 
@@ -263,7 +270,11 @@ void DogActivity::updateScene() {
   SceneTarget t;
   if (!sceneTarget(t) || t.key == sceneKey) return;
   sceneKey = t.key;
-  scene.load(t.breed, t.stage, t.pose, t.night);
+  if (t.room) {
+    scene.loadRoom(t.night);
+  } else {
+    scene.load(t.breed, t.stage, t.pose, t.night);
+  }
 }
 
 // ---- Input -------------------------------------------------------------------
