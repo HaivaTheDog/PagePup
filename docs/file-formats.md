@@ -2359,9 +2359,9 @@ Version 2 appended the achievement fields (`earned`, `everEarned`, `unseen`,
 the stat seconds are rescaled from the old 20 points/day, and the next save
 writes the current version.
 
-Version 3 keeps the version 2 layout; only the decay rate changed (50 to 100
-points/day). Version 1 and 2 stat seconds are rescaled on load so the pet keeps
-the same number of points. `earned` and `everEarned` are bit sets indexed by
+Versions 3 and 4 keep the version 2 layout; only the decay rate changed (v2 50,
+v3 100, v4 150 points/day). Older stat seconds are rescaled on load so the pet
+keeps the same number of points. `earned` and `everEarned` are bit sets indexed by
 `dog::Achievement` (append only).
 
 `/.crosspoint/dog_cemetery.bin` (dogs that died) and

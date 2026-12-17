@@ -98,7 +98,8 @@ struct LocalClock {
 // Call after each page is displayed. `position` must increase monotonically
 // through the book (e.g. spineIndex << 16 | pageInSection for EPUB). When the
 // reader moves forward off a page that was shown for at least kPageDwellMs
-// and was never credited before, that page earns 1 biscuit (wallet capped)
+// and was never credited before, that page counts toward a biscuit (one per
+// kPagesPerBiscuit pages, wallet capped)
 // and counts toward growth and achievements. Returns true when a page was
 // credited.
 bool notePageShown(DogState& s, PageCreditTracker& t, uint32_t bookHash, uint32_t position, uint32_t nowMs,

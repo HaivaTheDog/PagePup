@@ -11,8 +11,8 @@ CrossInk scope (`SCOPE.md`: no games), so keep reader-code touch points minimal.
 - Name: picked from a built-in list; button re-roll on adoption.
 - Growth by lifetime pages read with this dog: **Puppy** 0–199, **Adult** 200–999,
   **Senior** 1,000+.
-- Stats: Hunger 0–100, Happiness 0–100. Both decay **100/day** (full to empty in
-  24 hours; see section 16) (computed from elapsed trusted time on boot/wake and
+- Stats: Hunger 0–100, Happiness 0–100. Both decay **150/day** (full to empty in
+  16 hours; see section 16) (computed from elapsed trusted time on boot/wake and
   while running).
 - Moods: Happy / Okay / Hungry or Sad (a stat at 0) / Deceased.
 - **Old age never kills.** A Senior can be **Retired** by choice → moves to the
@@ -22,7 +22,7 @@ CrossInk scope (`SCOPE.md`: no games), so keep reader-code touch points minimal.
 
 - Warning state starts when hunger reaches 0.
 - Death after **24 hours continuously at 0 hunger** (no feed in between).
-  From full, that is 1 day to empty + 1 day starving = dead at the start of day 3.
+  From full, that is 16 hours to empty + 24 hours starving = dead after 40 hours.
 - On death: **all items are lost** (equipped and backpack), **biscuits reset to 0**.
   Dog is appended to the Cemetery; then Adopt New Dog.
 - On retirement: items and biscuits carry over to the next dog.
@@ -44,7 +44,7 @@ CrossInk scope (`SCOPE.md`: no games), so keep reader-code touch points minimal.
 
 ## 5. Page Biscuits
 
-- +1 biscuit when a page turn moves past the furthest page previously reached in that
+- +1 biscuit for every 5 page turns that move past the furthest page previously reached in that
   book **and** the previous page was shown ≥ 3 s. Re-reading earns nothing.
 - No anti-farming beyond that (font-size re-pagination etc. is accepted).
 - Wallet cap: **250** biscuits. Pages read at the cap still count toward growth.
@@ -216,9 +216,11 @@ and adds a moon and stars. Puppies are drawn at about 60% of adult size.
 Playtesting asked for a pet that needs looking after more often, and for rewards
 that are about reading rather than outfits.
 
-- **Decay:** 100 points a day (`kSecondsPerPoint` 864): a full pet is empty after
-  one day, spends the second day starving (Hungry, sad pose) and dies 24 hours
-  after reaching zero. A fresh pet at 80 runs out in about 19 hours.
+- **Decay:** 150 points a day (`kSecondsPerPoint` 576): a full pet is empty after
+  16 hours, then starves (Hungry, sad pose) and dies 24 hours after reaching
+  zero, 40 hours from full. A fresh pet at 80 runs out in about 13 hours.
+- **Earning:** 1 biscuit per 5 new pages (`kPagesPerBiscuit`), counted from the
+  pet's lifetime page total so no extra save field is needed.
 - **No reading drain.** An earlier build drained stats 6x as fast while reading;
   it was dropped as too punishing next to the faster base decay.
 - **Wallet cap 250** so a reading session can bank about two days of food.

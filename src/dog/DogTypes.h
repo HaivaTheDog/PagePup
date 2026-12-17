@@ -67,16 +67,16 @@ constexpr Slot slotOf(const Item item) { return static_cast<Slot>((static_cast<u
 constexpr uint8_t itemIndex(const Item item) { return static_cast<uint8_t>(item) - 1; }
 
 // --- Time & stats ---------------------------------------------------------
-// Stats decay 100 points/day (full to empty in 24 hours), i.e. one point every
-// 864 s. They are stored as "seconds of stat remaining" so decay is exact
+// Stats decay 150 points/day (full to empty in 16 hours), i.e. one point every
+// 576 s. They are stored as "seconds of stat remaining" so decay is exact
 // integer math with no drift. Older saves used other rates; DogStore rescales.
 constexpr uint32_t kSecondsPerDay = 86400;
-constexpr uint32_t kPointsPerDay = 100;
+constexpr uint32_t kPointsPerDay = 150;
 constexpr uint32_t kSecondsPerPoint = kSecondsPerDay / kPointsPerDay;
 constexpr uint8_t kStatMaxPoints = 100;
 constexpr uint32_t kStatMaxSeconds = kStatMaxPoints * kSecondsPerPoint;
 constexpr uint8_t kAdoptStartPoints = 80;
-// Death after 24 hours continuously at 0 hunger (48 hours from full).
+// Death after 24 hours continuously at 0 hunger (40 hours from full).
 constexpr uint32_t kStarveDeathSeconds = 24u * 3600u;
 
 // --- Mood thresholds (points) ---------------------------------------------
@@ -89,6 +89,8 @@ constexpr uint32_t kSeniorPages = 1000;
 // --- Economy ---------------------------------------------------------------
 constexpr uint16_t kWalletCap = 250;
 constexpr uint32_t kPageDwellMs = 3000;
+// One biscuit for every this many new pages read with the current pet.
+constexpr uint32_t kPagesPerBiscuit = 5;
 
 constexpr uint16_t kFeedCost = 8;
 constexpr uint8_t kFeedHunger = 25;

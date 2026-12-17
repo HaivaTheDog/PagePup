@@ -25,11 +25,22 @@ constexpr uint16_t VERSION_V1 = 1;
 constexpr size_t STATE_BYTES_V1 = offsetof(dog::DogState, earned);
 constexpr size_t PAYLOAD_BYTES_V1 = HEADER_BYTES + STATE_BYTES_V1;
 constexpr size_t FILE_BYTES_V1 = PAYLOAD_BYTES_V1 + TRAILER_BYTES;
-// Older versions decayed more slowly (v1 20, v2 50 points/day); their stored
-// seconds are rescaled so the pet keeps the same number of points.
-constexpr uint16_t VERSION_V2 = 2;
-constexpr uint32_t SECONDS_PER_POINT_V1 = dog::kSecondsPerDay / 20;
-constexpr uint32_t SECONDS_PER_POINT_V2 = dog::kSecondsPerDay / 50;
+// Older versions decayed more slowly; their stored seconds are rescaled so the
+// pet keeps the same number of points. Returns 0 for an unknown version.
+uint32_t secondsPerPointFor(const uint16_t version) {
+  switch (version) {
+    case 1:
+      return dog::kSecondsPerDay / 20;
+    case 2:
+      return dog::kSecondsPerDay / 50;
+    case 3:
+      return dog::kSecondsPerDay / 100;
+    case DogStore::VERSION:
+      return dog::kSecondsPerPoint;
+    default:
+      return 0;
+  }
+}
 
 // One file-sized scratch buffer, static so a save does not put ~1.2 KB on the
 // main or render task stack. Only used on the main loop.
@@ -61,7 +72,7 @@ SlotInfo readSlot(const char* path, dog::DogState* out) {
   }
   const size_t payload = v1 ? PAYLOAD_BYTES_V1 : PAYLOAD_BYTES;
   const uint16_t version = progress_record::readU16(gScratch + 4);
-  const bool versionOk = v1 ? version == VERSION_V1 : (version == VERSION_V2 || version == DogStore::VERSION);
+  const bool versionOk = v1 ? version == VERSION_V1 : (version != VERSION_V1 && secondsPerPointFor(version) != 0);
   if (progress_record::readU32(gScratch) != DogStore::MAGIC || !versionOk ||
       progress_record::readU16(gScratch + 6) != payload) {
     LOG_ERR(TAG, "%s has an unknown header", path);
@@ -78,7 +89,7 @@ SlotInfo readSlot(const char* path, dog::DogState* out) {
     memcpy(out, gScratch + HEADER_BYTES, v1 ? STATE_BYTES_V1 : sizeof(dog::DogState));
     if (version != DogStore::VERSION) {
       // Same points, new decay rate.
-      const uint32_t oldPerPoint = v1 ? SECONDS_PER_POINT_V1 : SECONDS_PER_POINT_V2;
+      const uint32_t oldPerPoint = secondsPerPointFor(version);
       out->hungerSeconds = out->hungerSeconds / oldPerPoint * dog::kSecondsPerPoint;
       out->happinessSeconds = out->happinessSeconds / oldPerPoint * dog::kSecondsPerPoint;
       LOG_INF(TAG, "Upgraded %s from save version %u", path, static_cast<unsigned>(version));

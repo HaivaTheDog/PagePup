@@ -27,9 +27,9 @@ class DogStore {
   static constexpr const char* CEMETERY_PATH = "/.crosspoint/dog_cemetery.bin";
   static constexpr const char* RETIRED_PATH = "/.crosspoint/dog_retired.bin";
   static constexpr uint32_t MAGIC = 0x31474F44;  // "DOG1"
-  // 2: achievement fields appended. 3: same layout, faster decay.
-  // Versions 1 and 2 are still read and their stats rescaled.
-  static constexpr uint16_t VERSION = 3;
+  // 2: achievement fields appended. 3 and 4: same layout, faster decay.
+  // Older versions are still read and their stats rescaled.
+  static constexpr uint16_t VERSION = 4;
 
   static DogStore& instance();
 

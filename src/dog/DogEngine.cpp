@@ -177,7 +177,7 @@ bool creditPage(DogState& s, const uint32_t bookHash, const uint32_t position, c
   for (const Item item : s.equipped) {
     if (isRealItem(item)) ++s.itemPages[itemIndex(item)];
   }
-  addBiscuits(s, 1);
+  if (s.totalPages % kPagesPerBiscuit == 0) addBiscuits(s, 1);
   awardProgress(s);
   noteReadingDay(s, clock);
   return true;
