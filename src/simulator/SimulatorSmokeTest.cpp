@@ -4036,12 +4036,12 @@ class SimulatorSmokeTest {
       screen.render(std::move(lock));
       captureStatusBarScreen("dog_sitter");
       screen.onExit();
-      // Home with the Page-Up entry and the card.
+      // Home with the PagePup entry and the card.
       HomeActivity home(renderer, input);
       home.onEnter();
       home.render(std::move(lock));
       captureStatusBarScreen("dog_home");
-      // Down must reach Settings, the last entry, past Page-Up.
+      // Down must reach Settings, the last entry, past PagePup.
       for (int i = 0; i < 4; ++i) {
         input.simulatorInjectPress(MappedInputManager::Button::Down);
         home.loop();

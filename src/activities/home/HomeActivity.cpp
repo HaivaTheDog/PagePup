@@ -521,7 +521,7 @@ int HomeActivity::getMenuItemCount() const {
     count++;  // Continue Reading menu item
   }
   if (hasPlugins) count++;
-  if (dog::app::enabled()) count++;  // Page-Up (keep in step with appendHomeMenuItems)
+  if (dog::app::enabled()) count++;  // PagePup (keep in step with appendHomeMenuItems)
   if (hasReadingStats) {
     count++;
   }

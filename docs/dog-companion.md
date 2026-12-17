@@ -190,7 +190,7 @@ and adds a moon and stars. Puppies are drawn at about 60% of adult size.
 - **Backpack hidden:** the Backpack row, the loot message and the backpack-full swap
   screen are off (`kShowBackpack` in `DogActivity.cpp`). Items are still found and
   kept, so turning it back on later restores everything.
-- **Home menu:** the entry is called Page-Up and uses Lucide's `paw-print` icon.
+- **Home menu:** the entry is called PagePup and uses Lucide's `paw-print` icon.
 - **Poses** (`dog::choosePose`): right after a successful
   care action it is happy; hungry or sad shows the sad pose; at night it sleeps; okay
   sits; otherwise it alternates stand and sit by the hour.
