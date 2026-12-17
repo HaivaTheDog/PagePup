@@ -4041,6 +4041,17 @@ class SimulatorSmokeTest {
       home.onEnter();
       home.render(std::move(lock));
       captureStatusBarScreen("dog_home");
+      // Down must reach Settings, the last entry, past Page-Up.
+      for (int i = 0; i < 4; ++i) {
+        input.simulatorInjectPress(MappedInputManager::Button::Down);
+        home.loop();
+        input.simulatorClearInputFrame();
+        input.simulatorInjectRelease(MappedInputManager::Button::Down);
+        home.loop();
+        input.simulatorClearInputFrame();
+      }
+      home.render(std::move(lock));
+      captureStatusBarScreen("dog_home_settings");
       home.onExit();
     }
     DOG_STORE.state() = dog::DogState{};
