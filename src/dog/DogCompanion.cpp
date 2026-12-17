@@ -90,11 +90,8 @@ void tickNow() {
 void notePageShown(const std::string& bookPath, const uint32_t position) {
   if (!enabled()) return;
   DogState& s = DOG_STORE.state();
-  const uint32_t hungerBefore = s.hungerSeconds;
-  const uint32_t happinessBefore = s.happinessSeconds;
   const bool credited = dog::notePageShown(s, gTracker, hashPath(bookPath), position, millis(), localClock());
-  // Reading drain changes the stats too; the save itself waits for reader exit.
-  if (credited || s.hungerSeconds != hungerBefore || s.happinessSeconds != happinessBefore) DOG_STORE.markDirty();
+  if (credited) DOG_STORE.markDirty();
 }
 
 void bookCompleted(const std::string& bookPath) {

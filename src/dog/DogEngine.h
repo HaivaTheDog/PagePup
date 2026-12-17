@@ -99,9 +99,8 @@ struct LocalClock {
 // through the book (e.g. spineIndex << 16 | pageInSection for EPUB). When the
 // reader moves forward off a page that was shown for at least kPageDwellMs
 // and was never credited before, that page earns 1 biscuit (wallet capped)
-// and counts toward growth and achievements. Any page change in the same book
-// also drains hunger and happiness for the time spent reading it (see
-// kReadingDrainExtra). Returns true when a page was credited.
+// and counts toward growth and achievements. Returns true when a page was
+// credited.
 bool notePageShown(DogState& s, PageCreditTracker& t, uint32_t bookHash, uint32_t position, uint32_t nowMs,
                    const LocalClock& clock = LocalClock{});
 

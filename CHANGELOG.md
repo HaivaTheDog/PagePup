@@ -11,7 +11,8 @@
 
 ### Changed
 
-- Pets need more attention: hunger and happiness drop 25 points every 12 hours, and six times as fast while you read. A pet now dies after 3 days without food instead of 5, and Pet & Brush can be used every 2 hours instead of 4.
+- Pets need daily attention: a full pet is empty after one day, starving on the second, and dies at the start of the third. Pet & Brush can be used every 2 hours instead of 4.
+- The biscuit wallet holds 250 instead of 150.
 
 ## [v2.0.0] - 2026-11-24
 

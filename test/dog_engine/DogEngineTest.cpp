@@ -106,13 +106,24 @@ TEST(DogPetRock, StillWearsItemsAndEarnsBiscuits) {
 
 // ---- Decay & death ---------------------------------------------------------
 
-TEST(DogDecay, TwentyFivePointsPerHalfDay) {
+TEST(DogDecay, HundredPointsPerDay) {
   DogState s = freshDog();
-  tick(s, kT0 + kDay / 2);
+  tick(s, kT0 + kDay / 4);
   EXPECT_EQ(hungerPoints(s), 55);
   EXPECT_EQ(happinessPoints(s), 55);
-  tick(s, kT0 + kDay);
+  tick(s, kT0 + kDay / 2);
   EXPECT_EQ(hungerPoints(s), 30);
+}
+
+TEST(DogDecay, FullToEmptyInOneDay) {
+  DogState s = freshDog();
+  s.hungerSeconds = kStatMaxSeconds;
+  tick(s, kT0 + kDay - 1);
+  EXPECT_GT(s.hungerSeconds, 0u);
+  tick(s, kT0 + kDay);
+  EXPECT_EQ(s.hungerSeconds, 0u);
+  EXPECT_FALSE(tick(s, kT0 + 2 * kDay - 1).died);
+  EXPECT_TRUE(tick(s, kT0 + 2 * kDay).died);
 }
 
 TEST(DogDecay, ManySmallTicksMatchOneBigTick) {
@@ -141,9 +152,9 @@ TEST(DogDecay, ClockGoingBackwardsDoesNotRewind) {
   EXPECT_EQ(s.lastTickTime, kT0 + kDay);
 }
 
-TEST(DogDeath, WarnsAtZeroHungerThenDiesAfter72Hours) {
+TEST(DogDeath, WarnsAtZeroHungerThenDiesAfter24Hours) {
   DogState s = freshDog();
-  // 80 points last 1.6 days.
+  // 80 points last 19.2 hours.
   const uint32_t empty = kT0 + kEmptyAfter;
   EXPECT_FALSE(tick(s, empty).died);
   EXPECT_EQ(hungerPoints(s), 0);
@@ -157,7 +168,7 @@ TEST(DogDeath, WarnsAtZeroHungerThenDiesAfter72Hours) {
   ASSERT_TRUE(out.died);
   EXPECT_EQ(out.record.kind, MemorialKind::Deceased);
   EXPECT_EQ(out.record.endTime, empty + kStarveDeathSeconds);
-  EXPECT_EQ(out.record.daysLived, 4);
+  EXPECT_EQ(out.record.daysLived, 1);
   EXPECT_FALSE(s.hasDog);
 }
 
@@ -187,12 +198,12 @@ TEST(DogDeath, FeedingResetsStarvationClock) {
   DogState s = freshDog();
   s.biscuits = 100;
   const uint32_t empty = kT0 + kEmptyAfter;
-  tick(s, empty + 60 * kHour);
-  ASSERT_EQ(perform(s, CareAction::Feed, empty + 60 * kHour), CareResult::Ok);
+  tick(s, empty + 20 * kHour);
+  ASSERT_EQ(perform(s, CareAction::Feed, empty + 20 * kHour), CareResult::Ok);
   EXPECT_EQ(s.starvingSeconds, 0u);
   EXPECT_EQ(hungerPoints(s), 25);
-  // 25 points = 12 hours, then a fresh 72 h.
-  EXPECT_FALSE(tick(s, empty + 60 * kHour + 12 * kHour + kStarveDeathSeconds - 1).died);
+  // 25 points = 6 hours, then a fresh 24 h.
+  EXPECT_FALSE(tick(s, empty + 20 * kHour + 6 * kHour + kStarveDeathSeconds - 1).died);
 }
 
 // ---- Pet sitter ------------------------------------------------------------
@@ -200,18 +211,18 @@ TEST(DogDeath, FeedingResetsStarvationClock) {
 TEST(DogSitter, FreezesEverythingIncludingStarvation) {
   DogState s = freshDog();
   const uint32_t empty = kT0 + kEmptyAfter;
-  tick(s, empty + 50 * kHour);
+  tick(s, empty + 20 * kHour);
   const uint32_t starving = s.starvingSeconds;
   const uint32_t happiness = s.happinessSeconds;
 
-  setSitter(s, true, empty + 50 * kHour);
-  EXPECT_FALSE(tick(s, empty + 50 * kHour + 365 * kDay).died);
+  setSitter(s, true, empty + 20 * kHour);
+  EXPECT_FALSE(tick(s, empty + 20 * kHour + 365 * kDay).died);
   EXPECT_TRUE(s.hasDog);
   EXPECT_EQ(s.starvingSeconds, starving);
   EXPECT_EQ(s.happinessSeconds, happiness);
 
   // No top-up on return, and decay resumes from where it froze.
-  const uint32_t back = empty + 50 * kHour + 365 * kDay;
+  const uint32_t back = empty + 20 * kHour + 365 * kDay;
   setSitter(s, false, back);
   EXPECT_EQ(s.starvingSeconds, starving);
   EXPECT_FALSE(tick(s, back + kStarveDeathSeconds - starving - 1).died);
@@ -238,7 +249,7 @@ TEST(DogSitter, EndingWithUntrustedClockResyncsInsteadOfDecaying) {
   const uint32_t hunger = s.hungerSeconds;
   tick(s, kT0 + 20 * kDay);  // first trusted reading after the sitter
   EXPECT_EQ(s.hungerSeconds, hunger);
-  tick(s, kT0 + 20 * kDay + kDay / 2);
+  tick(s, kT0 + 20 * kDay + kDay / 4);
   EXPECT_EQ(hungerPoints(s), 55);
 }
 
@@ -338,7 +349,7 @@ TEST(DogReading, SwitchingBooksDoesNotCreditAcrossBooks) {
   EXPECT_TRUE(notePageShown(s, t, 2, 7, 20000));
 }
 
-TEST(DogReading, WalletCapsAt150ButGrowthContinues) {
+TEST(DogReading, WalletCapsAt250ButGrowthContinues) {
   DogState s = freshDog();
   PageCreditTracker t;
   readPages(s, t, 1, 300);
@@ -499,50 +510,15 @@ TEST(DogPose, PicksByCareMoodNightAndSitter) {
   EXPECT_EQ(choosePose(s, false, true, kT0), Pose::Sleep);
 }
 
-// ---- Reading drain -----------------------------------------------------------
+// ---- No reading drain ------------------------------------------------------
 
-TEST(DogReadingDrain, ReadingDrainsSixTimesAsFast) {
+TEST(DogReading, ReadingDoesNotDrainStats) {
   DogState s = freshDog();
   PageCreditTracker t;
-  // One hour on 60 pages of a minute each: 5 extra seconds per second read.
   notePageShown(s, t, 1, 0, 0);
   for (uint32_t i = 1; i <= 60; ++i) notePageShown(s, t, 1, i, i * 60000);
-  EXPECT_EQ(s.hungerSeconds, 80 * kSecondsPerPoint - 5 * kHour);
-  EXPECT_EQ(s.happinessSeconds, 80 * kSecondsPerPoint - 5 * kHour);
-  // Plus the hour itself once the clock is ticked: 6 hours' worth in all.
-  tick(s, kT0 + kHour);
-  EXPECT_EQ(s.hungerSeconds, 80 * kSecondsPerPoint - 6 * kHour);
-}
-
-TEST(DogReadingDrain, IdlePagesCountForTwoMinutesAtMost) {
-  DogState s = freshDog();
-  PageCreditTracker t;
-  notePageShown(s, t, 1, 0, 0);
-  notePageShown(s, t, 1, 1, 3 * 3600000);  // reader left open for 3 hours
-  EXPECT_EQ(s.hungerSeconds, 80 * kSecondsPerPoint - 120 * kReadingDrainExtra);
-}
-
-TEST(DogReadingDrain, SitterAndPetRockDoNotDrain) {
-  DogState s = freshDog();
-  setSitter(s, true, kT0);
-  PageCreditTracker t;
-  readPages(s, t, 1, 10);
-  EXPECT_EQ(hungerPoints(s), 80);
-
-  DogState rock{};
-  adopt(rock, Breed::PetRock, 0, kT0);
-  PageCreditTracker t2;
-  readPages(rock, t2, 1, 10);
-  EXPECT_EQ(hungerPoints(rock), 100);
-}
-
-TEST(DogReadingDrain, DrainingToZeroEndsTheWellFedRun) {
-  DogState s = freshDog();
-  s.hungerSeconds = 10;
-  PageCreditTracker t;
-  readPages(s, t, 1, 2);
-  EXPECT_EQ(s.hungerSeconds, 0u);
-  EXPECT_EQ(s.wellFedSince, 0u);
+  EXPECT_EQ(s.hungerSeconds, 80 * kSecondsPerPoint);
+  EXPECT_EQ(s.happinessSeconds, 80 * kSecondsPerPoint);
 }
 
 // ---- Achievements ------------------------------------------------------------
@@ -640,25 +616,25 @@ TEST(DogAchievements, UntrustedClockSkipsTimeAchievements) {
 
 TEST(DogAchievements, WellFedWeek) {
   DogState s = freshDog();
-  s.biscuits = 150;
-  // Feed twice a day for a week: hunger never reaches 0.
-  for (uint32_t half = 1; half <= 14; ++half) {
-    const uint32_t now = kT0 + half * (kDay / 2);
+  s.biscuits = kWalletCap;
+  // Feed four times a day for a week: hunger never reaches 0.
+  for (uint32_t quarter = 1; quarter <= 28; ++quarter) {
+    const uint32_t now = kT0 + quarter * (kDay / 4);
     tick(s, now);
     ASSERT_GT(hungerPoints(s), 0);
     perform(s, CareAction::Feed, now);
-    s.biscuits = 150;
+    s.biscuits = kWalletCap;
   }
   EXPECT_TRUE(hasEarned(s, Achievement::WellFed));
 }
 
 TEST(DogAchievements, HittingZeroRestartsTheWellFedWeek) {
   DogState s = freshDog();
-  s.biscuits = 150;
-  tick(s, kT0 + 2 * kDay);  // ran out
+  s.biscuits = kWalletCap;
+  tick(s, kT0 + kDay);  // ran out
   EXPECT_EQ(s.wellFedSince, 0u);
-  perform(s, CareAction::Feed, kT0 + 2 * kDay);
-  EXPECT_EQ(s.wellFedSince, kT0 + 2 * kDay);
+  perform(s, CareAction::Feed, kT0 + kDay);
+  EXPECT_EQ(s.wellFedSince, kT0 + kDay);
 }
 
 TEST(DogAchievements, SitterTimeDoesNotCountTowardWellFed) {

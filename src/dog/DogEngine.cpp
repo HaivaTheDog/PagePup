@@ -80,17 +80,6 @@ void checkWellFed(DogState& s, const uint32_t now) {
   }
 }
 
-// Spending time on a page makes the pet hungrier and sadder (reading drain).
-void drainForReading(DogState& s, const uint32_t dwellMs) {
-  if (!s.hasDog || s.sitter || isPetRock(s.breed)) return;
-  const uint32_t ms = dwellMs > kReadingDrainMaxDwellMs ? kReadingDrainMaxDwellMs : dwellMs;
-  const uint32_t drain = ms / 1000 * kReadingDrainExtra;
-  if (drain == 0) return;
-  s.hungerSeconds = s.hungerSeconds > drain ? s.hungerSeconds - drain : 0;
-  s.happinessSeconds = s.happinessSeconds > drain ? s.happinessSeconds - drain : 0;
-  if (s.hungerSeconds == 0) s.wellFedSince = 0;
-}
-
 // Day streak, pages per day and the time-of-day achievements.
 void noteReadingDay(DogState& s, const LocalClock& clock) {
   if (!clock.valid || clock.day == 0) return;
@@ -447,7 +436,6 @@ bool notePageShown(DogState& s, PageCreditTracker& t, const uint32_t bookHash, c
   bool credited = false;
   if (t.active && t.bookHash == bookHash && position != t.position) {
     const uint32_t dwellMs = nowMs - t.shownAtMs;
-    drainForReading(s, dwellMs);
     if (position > t.position && dwellMs >= kPageDwellMs) credited = creditPage(s, bookHash, t.position, clock);
   }
   t.active = true;

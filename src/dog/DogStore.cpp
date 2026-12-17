@@ -25,8 +25,11 @@ constexpr uint16_t VERSION_V1 = 1;
 constexpr size_t STATE_BYTES_V1 = offsetof(dog::DogState, earned);
 constexpr size_t PAYLOAD_BYTES_V1 = HEADER_BYTES + STATE_BYTES_V1;
 constexpr size_t FILE_BYTES_V1 = PAYLOAD_BYTES_V1 + TRAILER_BYTES;
-// Version 1 stats decayed 20 points/day; the stored seconds are rescaled.
+// Older versions decayed more slowly (v1 20, v2 50 points/day); their stored
+// seconds are rescaled so the pet keeps the same number of points.
+constexpr uint16_t VERSION_V2 = 2;
 constexpr uint32_t SECONDS_PER_POINT_V1 = dog::kSecondsPerDay / 20;
+constexpr uint32_t SECONDS_PER_POINT_V2 = dog::kSecondsPerDay / 50;
 
 // One file-sized scratch buffer, static so a save does not put ~1.2 KB on the
 // main or render task stack. Only used on the main loop.
@@ -57,8 +60,9 @@ SlotInfo readSlot(const char* path, dog::DogState* out) {
     return info;
   }
   const size_t payload = v1 ? PAYLOAD_BYTES_V1 : PAYLOAD_BYTES;
-  if (progress_record::readU32(gScratch) != DogStore::MAGIC ||
-      progress_record::readU16(gScratch + 4) != (v1 ? VERSION_V1 : DogStore::VERSION) ||
+  const uint16_t version = progress_record::readU16(gScratch + 4);
+  const bool versionOk = v1 ? version == VERSION_V1 : (version == VERSION_V2 || version == DogStore::VERSION);
+  if (progress_record::readU32(gScratch) != DogStore::MAGIC || !versionOk ||
       progress_record::readU16(gScratch + 6) != payload) {
     LOG_ERR(TAG, "%s has an unknown header", path);
     return info;
@@ -72,13 +76,17 @@ SlotInfo readSlot(const char* path, dog::DogState* out) {
   if (out) {
     *out = dog::DogState{};
     memcpy(out, gScratch + HEADER_BYTES, v1 ? STATE_BYTES_V1 : sizeof(dog::DogState));
+    if (version != DogStore::VERSION) {
+      // Same points, new decay rate.
+      const uint32_t oldPerPoint = v1 ? SECONDS_PER_POINT_V1 : SECONDS_PER_POINT_V2;
+      out->hungerSeconds = out->hungerSeconds / oldPerPoint * dog::kSecondsPerPoint;
+      out->happinessSeconds = out->happinessSeconds / oldPerPoint * dog::kSecondsPerPoint;
+      LOG_INF(TAG, "Upgraded %s from save version %u", path, static_cast<unsigned>(version));
+    }
     if (v1) {
-      // Same points, new decay rate; the well-fed week starts counting now.
-      out->hungerSeconds = out->hungerSeconds / SECONDS_PER_POINT_V1 * dog::kSecondsPerPoint;
-      out->happinessSeconds = out->happinessSeconds / SECONDS_PER_POINT_V1 * dog::kSecondsPerPoint;
+      // No achievement fields yet: the well-fed week starts counting now.
       out->wellFedSince = out->hungerSeconds > 0 ? out->lastTickTime : 0;
       if (out->sitter) out->sitterStart = out->lastTickTime;
-      LOG_INF(TAG, "Upgraded %s from save version 1", path);
     }
   }
   return info;

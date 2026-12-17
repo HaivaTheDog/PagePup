@@ -67,23 +67,17 @@ constexpr Slot slotOf(const Item item) { return static_cast<Slot>((static_cast<u
 constexpr uint8_t itemIndex(const Item item) { return static_cast<uint8_t>(item) - 1; }
 
 // --- Time & stats ---------------------------------------------------------
-// Stats decay 50 points/day (25 every 12 hours), i.e. one point every 1728 s.
-// They are stored as "seconds of stat remaining" so decay is exact integer
-// math with no drift. Save version 1 used 20 points/day; DogStore rescales.
+// Stats decay 100 points/day (full to empty in 24 hours), i.e. one point every
+// 864 s. They are stored as "seconds of stat remaining" so decay is exact
+// integer math with no drift. Older saves used other rates; DogStore rescales.
 constexpr uint32_t kSecondsPerDay = 86400;
-constexpr uint32_t kPointsPerDay = 50;
+constexpr uint32_t kPointsPerDay = 100;
 constexpr uint32_t kSecondsPerPoint = kSecondsPerDay / kPointsPerDay;
 constexpr uint8_t kStatMaxPoints = 100;
 constexpr uint32_t kStatMaxSeconds = kStatMaxPoints * kSecondsPerPoint;
 constexpr uint8_t kAdoptStartPoints = 80;
-// Death after 72 hours continuously at 0 hunger.
-constexpr uint32_t kStarveDeathSeconds = 72u * 3600u;
-
-// While reading, hunger and happiness drain this many extra seconds per second
-// spent on a page (so 6x as fast in total). A page counts for at most
-// kReadingDrainMaxDwellMs so a reader left open does not empty the pet.
-constexpr uint32_t kReadingDrainExtra = 5;
-constexpr uint32_t kReadingDrainMaxDwellMs = 120000;
+// Death after 24 hours continuously at 0 hunger (48 hours from full).
+constexpr uint32_t kStarveDeathSeconds = 24u * 3600u;
 
 // --- Mood thresholds (points) ---------------------------------------------
 constexpr uint8_t kHappyMoodMin = 60;
@@ -93,7 +87,7 @@ constexpr uint32_t kAdultPages = 200;
 constexpr uint32_t kSeniorPages = 1000;
 
 // --- Economy ---------------------------------------------------------------
-constexpr uint16_t kWalletCap = 150;
+constexpr uint16_t kWalletCap = 250;
 constexpr uint32_t kPageDwellMs = 3000;
 
 constexpr uint16_t kFeedCost = 8;

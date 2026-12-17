@@ -2356,8 +2356,12 @@ A change to `DogState` must bump `VERSION`.
 Version 2 appended the achievement fields (`earned`, `everEarned`, `unseen`,
 `wellFedSince`, `sitterStart`, `lastReadDay`, `booksFinished`, `streakDays`,
 `pagesToday`). A version 1 file is the same layout without them: it is read,
-the stat seconds are rescaled from the old 20 points/day to 50, and the next save
-writes version 2. `earned` and `everEarned` are bit sets indexed by
+the stat seconds are rescaled from the old 20 points/day, and the next save
+writes the current version.
+
+Version 3 keeps the version 2 layout; only the decay rate changed (50 to 100
+points/day). Version 1 and 2 stat seconds are rescaled on load so the pet keeps
+the same number of points. `earned` and `everEarned` are bit sets indexed by
 `dog::Achievement` (append only).
 
 `/.crosspoint/dog_cemetery.bin` (dogs that died) and
