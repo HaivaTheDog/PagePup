@@ -30,6 +30,10 @@ enum class Room : uint8_t { None, Day, Night };
 void drawScene(const GfxRenderer& renderer, const DogState& state, int x, int y, int scale = kDefaultScale,
                Room room = Room::None);
 constexpr int sceneWidth(const int scale = kDefaultScale) { return sprites::kSceneWidth * scale; }
+
+// A small wooden sign on a post, standing on the floor at (centerX, floorY):
+// shown where the pet usually is while the sitter has it.
+void drawSitterSign(const GfxRenderer& renderer, int centerX, int floorY, int fontId, const char* text);
 constexpr int sceneHeight(const int scale = kDefaultScale) { return sprites::kSceneHeight * scale; }
 
 // Item art for menus (Backpack, loot popup); nullptr for Item::None.

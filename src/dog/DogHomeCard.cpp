@@ -118,6 +118,7 @@ void drawCard(const GfxRenderer& renderer, const int x, const int y, const int w
   }
 
   render::drawScene(renderer, s, artX, artY, kScale);
+  if (s.sitter) render::drawSitterSign(renderer, artX + artW / 2, artY + artH - 10, UI_10_FONT_ID, tr(STR_DOG_AT_SITTER_SIGN));
   renderer.drawRect(artX - 1, artY - 1, artW + 2, artH + 2, true);
 
   // Name, then mood (or an alert pill in its place).

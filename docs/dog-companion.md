@@ -264,6 +264,8 @@ that are about reading rather than outfits.
 - The chameleon passes as "A... puppy?" ("What a weird-looking dog...") on the
   adoption screen, and is revealed as a chameleon once adopted.
 - The pet rock's retire row reads "Release to the Garden".
+- While the sitter has the pet, a small "At the sitter" sign stands on the rug
+  (`render::drawSitterSign`), on the PagePup screen and the Home card.
 
 ## 18. Special names
 
