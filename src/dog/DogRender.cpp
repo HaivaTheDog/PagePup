@@ -6,29 +6,6 @@
 
 namespace dog::render {
 
-void drawSitterSign(const GfxRenderer& renderer, const int centerX, const int floorY, const int fontId,
-                    const char* text) {
-  constexpr int kPostW = 6;
-  constexpr int kPostH = 20;
-  constexpr int kPadX = 10;
-  constexpr int kPadY = 5;
-  const int textW = renderer.getTextWidth(fontId, text, EpdFontFamily::BOLD);
-  const int boardW = textW + 2 * kPadX;
-  const int boardH = renderer.getLineHeight(fontId) + 2 * kPadY;
-  const int boardX = centerX - boardW / 2;
-  const int boardY = floorY - kPostH - boardH;
-  // Post first, so the board covers its top; a white gap keeps it clear of a busy room.
-  renderer.fillRect(centerX - kPostW / 2 - 2, floorY - kPostH - 2, kPostW + 4, kPostH + 2, false);
-  renderer.fillRect(centerX - kPostW / 2, floorY - kPostH - 2, kPostW, kPostH + 2, true);
-  renderer.fillRoundedRect(boardX - 2, boardY - 2, boardW + 4, boardH + 4, 8, Color::White);
-  renderer.fillRoundedRect(boardX, boardY, boardW, boardH, 6, Color::White);
-  renderer.drawRoundedRect(boardX, boardY, boardW, boardH, 2, 6, true);
-  // Two nail heads, like a hand-made sign.
-  renderer.fillRect(boardX + 4, boardY + boardH / 2 - 1, 2, 2, true);
-  renderer.fillRect(boardX + boardW - 6, boardY + boardH / 2 - 1, 2, 2, true);
-  renderer.drawText(fontId, boardX + kPadX, boardY + kPadY, text, true, EpdFontFamily::BOLD);
-}
-
 namespace {
 
 // Scene layout in native pixels (scene is 96x64).

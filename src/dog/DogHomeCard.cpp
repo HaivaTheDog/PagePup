@@ -21,7 +21,7 @@ constexpr int kIconGap = 6;  // between a row icon and its text or bar
 constexpr int kBarHeight = 10;
 
 const char* moodText(const DogState& s) {
-  if (s.sitter) return tr(STR_DOG_WITH_SITTER);
+  if (s.sitter) return tr(STR_DOG_AT_SITTER);
   switch (moodOf(s)) {
     case Mood::Happy:
       return tr(STR_DOG_MOOD_HAPPY);
@@ -118,7 +118,6 @@ void drawCard(const GfxRenderer& renderer, const int x, const int y, const int w
   }
 
   render::drawScene(renderer, s, artX, artY, kScale);
-  if (s.sitter) render::drawSitterSign(renderer, artX + artW / 2, artY + artH - 10, UI_10_FONT_ID, tr(STR_DOG_AT_SITTER_SIGN));
   renderer.drawRect(artX - 1, artY - 1, artW + 2, artH + 2, true);
 
   // Name, then mood (or an alert pill in its place).

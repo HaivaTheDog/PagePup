@@ -77,10 +77,10 @@ Upkeep ≈ 16 biscuits/day.
 - **Home card** (Lyra, the default theme, first): sprite + equipped overlays, mood,
   biscuits. Drawing lives in one `drawDogCard()` so other themes can opt in later.
 - **Dog Care activity**: Feed / Treat / Play / Pet / Shelf / Pet Sitter / Cemetery /
-  Farmhouse / Retire (Senior only).
+  The Farmhouse / Retire (Senior only).
 - **Cemetery**: scrollable headstones — breed icon, name, final stage, days lived,
   total pages, favorite item.
-- **Farmhouse**: retired pets; same stats, portrait instead of headstone.
+- **The Farmhouse**: retired pets; same stats, portrait instead of headstone.
 - **Adopt**: breed revealed, name re-roll, confirm.
 
 ## 8. Storage
@@ -125,7 +125,7 @@ Upkeep ≈ 16 biscuits/day.
 1. `src/dog/` pure logic (state, decay, economy, sitter, loot, backpack) + host tests in `test/`.
 2. Persistence (`DogStore`).
 3. Reader hooks (biscuits, loot).
-4. Dog Care / Adopt / Cemetery / Farmhouse activities with placeholder sprites.
+4. Dog Care / Adopt / Cemetery / The Farmhouse activities with placeholder sprites.
 5. Lyra Home card.
 6. Sprite converter script.
 
@@ -264,8 +264,8 @@ that are about reading rather than outfits.
 - The chameleon passes as "A... puppy?" ("What a weird-looking dog...") on the
   adoption screen, and is revealed as a chameleon once adopted.
 - The pet rock's retire row reads "Release to the Garden".
-- While the sitter has the pet, a small "At the sitter" sign stands on the rug
-  (`render::drawSitterSign`), on the PagePup screen and the Home card.
+- While the sitter has the pet, the room stands empty and the Home card's mood
+  line reads "At the sitter" beside the suitcase icon.
 
 ## 18. Special names
 

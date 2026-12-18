@@ -23,8 +23,6 @@ constexpr bool kShowBackpack = false;
 
 // The Care screen shows the dog bigger than the Home card.
 constexpr int kSceneScale = 3;
-// Where a pet stands in an SD pack scene (compose_scenes.py STAGE_Y at 2x).
-constexpr int kPackFloorY = 131 * 2;
 
 const char* itemName(const Item item) {
   static const StrId kNames[dog::kItemCount] = {
@@ -711,11 +709,8 @@ void DogActivity::drawRows(const int x, int y, const int width, const int bottom
 
 int DogActivity::drawSceneArt(const dog::DogState& s, const int y) const {
   const int width = renderer.getScreenWidth();
-  const bool away = s.hasDog && s.sitter;
   if (scene.loaded()) {
     scene.draw(renderer, (width - dog::pack::kWidth) / 2, y);
-    // The pack room's rug centre (compose_scenes.py STAGE_X/Y at 2x).
-    if (away) dog::render::drawSitterSign(renderer, width / 2, y + kPackFloorY, UI_12_FONT_ID, tr(STR_DOG_AT_SITTER_SIGN));
     return y + dog::pack::kHeight;
   }
   // No SD art pack: the built-in sprites.
@@ -723,7 +718,6 @@ int DogActivity::drawSceneArt(const dog::DogState& s, const int y) const {
   const int sceneH = dog::render::sceneHeight(kSceneScale);
   dog::render::drawScene(renderer, s, (width - sceneW) / 2, y, kSceneScale,
                          dog::app::isNight() ? dog::render::Room::Night : dog::render::Room::Day);
-  if (away) dog::render::drawSitterSign(renderer, width / 2, y + sceneH - 8, UI_12_FONT_ID, tr(STR_DOG_AT_SITTER_SIGN));
   return y + sceneH;
 }
 
