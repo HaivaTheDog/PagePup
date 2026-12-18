@@ -263,3 +263,15 @@ that are about reading rather than outfits.
 - The chameleon passes as "A... puppy?" ("What a weird-looking dog...") on the
   adoption screen, and is revealed as a chameleon once adopted.
 - The pet rock's retire row reads "Release to the Garden".
+
+## 18. Special names
+
+Names are indices into one table (`src/dog/DogNames.*`): 40 ordinary names, then
+special ones appended so saved indices never move (Reverie 40, Zero 41, Grim 42,
+Haiva 43).
+
+- The chameleon is always **Reverie**; New Name keeps it.
+- A Newfoundland is named **Grim**, and a Husky **Haiva**, one roll in 10
+  (`kSpecialNameOdds`), against 2.5% for any one ordinary name. Other breeds
+  never get a special name.
+- **Zero** is reserved for a future rare pet.

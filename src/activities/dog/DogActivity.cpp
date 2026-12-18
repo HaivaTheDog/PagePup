@@ -251,7 +251,7 @@ void DogActivity::enterMode(const Mode next) {
 
 void DogActivity::startAdoption() {
   adoptBreed = dog::app::nextAdoptionBreed();
-  adoptName = dog::rollName(dog::app::random32());
+  adoptName = dog::rollName(adoptBreed, dog::app::random32());
   enterMode(Mode::Adopt);
 }
 
@@ -510,7 +510,7 @@ void DogActivity::activateAdopt() {
       status = adoptBreed == dog::Breed::Chameleon ? tr(STR_DOG_CHAMELEON_REVEAL) : tr(STR_DOG_MSG_WELCOME);
       break;
     case 1:
-      adoptName = dog::rerollName(adoptName, dog::app::random32());
+      adoptName = dog::rerollName(adoptBreed, adoptName, dog::app::random32());
       break;
     case 2:
       memorialKind = dog::MemorialKind::Deceased;

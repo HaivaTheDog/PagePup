@@ -108,7 +108,7 @@ bool validItem(const dog::Item item) { return item == dog::Item::None || dog::is
 // Raw bytes came off a removable card: reject values the engine cannot handle.
 void sanitize(dog::DogState& s) {
   if (static_cast<uint8_t>(s.breed) >= dog::kBreedCount) s.breed = dog::Breed::Husky;
-  s.nameIndex = static_cast<uint8_t>(s.nameIndex % dog::kNameCount);
+  s.nameIndex = static_cast<uint8_t>(s.nameIndex % dog::kNameTableCount);
   if (s.hungerSeconds > dog::kStatMaxSeconds) s.hungerSeconds = dog::kStatMaxSeconds;
   if (s.happinessSeconds > dog::kStatMaxSeconds) s.happinessSeconds = dog::kStatMaxSeconds;
   if (s.biscuits > dog::kWalletCap) s.biscuits = dog::kWalletCap;
@@ -245,7 +245,7 @@ bool DogStore::readMemorial(const dog::MemorialKind kind, const uint16_t index, 
     return false;
   }
   if (static_cast<uint8_t>(out.breed) >= dog::kBreedCount) out.breed = dog::Breed::Husky;
-  out.nameIndex = static_cast<uint8_t>(out.nameIndex % dog::kNameCount);
+  out.nameIndex = static_cast<uint8_t>(out.nameIndex % dog::kNameTableCount);
   if (static_cast<uint8_t>(out.finalStage) > static_cast<uint8_t>(dog::Stage::Senior))
     out.finalStage = dog::Stage::Puppy;
   if (!dog::isRealItem(out.favoriteItem)) out.favoriteItem = dog::Item::None;

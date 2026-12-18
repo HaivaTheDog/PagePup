@@ -191,7 +191,7 @@ void adopt(DogState& s, const Breed breed, const uint8_t nameIndex, const uint32
   clearActiveDog(s);
   s.hasDog = true;
   s.breed = breed;
-  s.nameIndex = static_cast<uint8_t>(nameIndex % kNameCount);
+  s.nameIndex = static_cast<uint8_t>(nameIndex % kNameTableCount);
   const uint8_t start = isPetRock(breed) ? kStatMaxPoints : kAdoptStartPoints;
   s.hungerSeconds = pointsToSeconds(start);
   s.happinessSeconds = pointsToSeconds(start);
@@ -214,10 +214,44 @@ bool petRockDue(const uint32_t* deathTimes, const uint8_t deathCount, const uint
   return true;
 }
 
-uint8_t rollName(const uint32_t roll) { return static_cast<uint8_t>(roll % kNameCount); }
+namespace {
 
-uint8_t rerollName(const uint8_t current, const uint32_t roll) {
-  return static_cast<uint8_t>((current + 1 + roll % (kNameCount - 1)) % kNameCount);
+// The breed's own special name, or kNameTableCount when it has none.
+uint8_t specialName(const Breed breed) {
+  switch (breed) {
+    case Breed::Chameleon:
+      return kNameReverie;
+    case Breed::Newfoundland:
+      return kNameGrim;
+    case Breed::Husky:
+      return kNameHaiva;
+    default:
+      return kNameTableCount;
+  }
+}
+
+// Breeds that only ever have their special name.
+bool fixedName(const Breed breed) { return breed == Breed::Chameleon; }
+
+}  // namespace
+
+uint8_t rollName(const Breed breed, const uint32_t roll) {
+  const uint8_t special = specialName(breed);
+  if (fixedName(breed)) return special;
+  if (special != kNameTableCount && roll % kSpecialNameOdds == 0) return special;
+  return static_cast<uint8_t>((roll / kSpecialNameOdds) % kNameCount);
+}
+
+uint8_t rerollName(const Breed breed, const uint8_t current, const uint32_t roll) {
+  const uint8_t special = specialName(breed);
+  if (fixedName(breed)) return special;
+  if (current >= kNameCount) {
+    // Leaving a special name: any ordinary name is a change.
+    return static_cast<uint8_t>(roll % kNameCount);
+  }
+  if (special != kNameTableCount && roll % kSpecialNameOdds == 0) return special;
+  const uint32_t step = (roll / kSpecialNameOdds) % (kNameCount - 1);
+  return static_cast<uint8_t>((current + 1 + step) % kNameCount);
 }
 
 TickOutcome tick(DogState& s, const uint32_t now) {

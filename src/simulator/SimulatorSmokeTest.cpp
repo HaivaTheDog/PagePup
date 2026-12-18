@@ -138,6 +138,7 @@
 #include "dog/DogCompanion.h"
 #include "dog/DogEngine.h"
 #include "dog/DogHomeCard.h"
+#include "dog/DogNames.h"
 #include "dog/DogStore.h"
 #include "simulator/SimulatorHomeKeyInput.h"
 #include "sync/BookSyncFile.h"
@@ -4009,7 +4010,7 @@ class SimulatorSmokeTest {
       auto& s = DOG_STORE.state();
       s = dog::DogState{};
       const uint32_t now = dog::app::now() ? dog::app::now() : 1000;
-      dog::adopt(s, pose.breed, 3, now);
+      dog::adopt(s, pose.breed, dog::rollName(pose.breed, 3 * dog::kSpecialNameOdds + 1), now);
       s.totalPages = pose.pages;
       s.biscuits = 42;
       s.hungerSeconds = uint32_t(pose.hunger) * dog::kSecondsPerPoint;

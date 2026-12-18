@@ -22,9 +22,13 @@ Breed rollBreed(uint32_t roll);
 // newest retirement: the next adoption is a pet rock. `deathTimes` is newest
 // first; `newestRetirement` is 0 when nobody has retired.
 bool petRockDue(const uint32_t* deathTimes, uint8_t deathCount, uint32_t newestRetirement);
-uint8_t rollName(uint32_t roll);
-// A different name than `current`.
-uint8_t rerollName(uint8_t current, uint32_t roll);
+// A name for a new pet of this breed: the chameleon is always Reverie, and a
+// Newfoundland (Grim) or Husky (Haiva) gets its special name one time in
+// kSpecialNameOdds. Everyone else picks from the ordinary names.
+uint8_t rollName(Breed breed, uint32_t roll);
+// A different name than `current`, by the same rules. The chameleon keeps
+// Reverie, so its name never changes.
+uint8_t rerollName(Breed breed, uint8_t current, uint32_t roll);
 
 struct TickOutcome {
   bool died = false;

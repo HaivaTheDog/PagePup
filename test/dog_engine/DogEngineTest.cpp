@@ -46,13 +46,40 @@ TEST(DogAdopt, StartsAt80AndPuppy) {
 }
 
 TEST(DogAdopt, RerollAlwaysChangesName) {
-  for (uint8_t current = 0; current < kNameCount; ++current) {
-    for (uint32_t roll = 0; roll < 100; ++roll) {
-      const uint8_t next = rerollName(current, roll);
-      EXPECT_NE(next, current);
-      EXPECT_LT(next, kNameCount);
+  for (const Breed breed : {Breed::Corgi, Breed::Husky, Breed::Newfoundland}) {
+    for (uint8_t current = 0; current < kNameTableCount; ++current) {
+      for (uint32_t roll = 0; roll < 100; ++roll) {
+        const uint8_t next = rerollName(breed, current, roll);
+        EXPECT_NE(next, current);
+        EXPECT_LT(next, kNameTableCount);
+      }
     }
   }
+}
+
+TEST(DogAdopt, ChameleonIsAlwaysReverie) {
+  for (uint32_t roll = 0; roll < 1000; ++roll) {
+    EXPECT_EQ(rollName(Breed::Chameleon, roll), kNameReverie);
+    EXPECT_EQ(rerollName(Breed::Chameleon, kNameReverie, roll), kNameReverie);
+  }
+  EXPECT_STREQ(dogName(kNameReverie), "Reverie");
+}
+
+TEST(DogAdopt, GrimAndHaivaAreLikelierForTheirBreedOnly) {
+  uint32_t grim = 0, haiva = 0, corgiSpecial = 0, newfOther = 0;
+  for (uint32_t roll = 0; roll < 10000; ++roll) {
+    const uint8_t newf = rollName(Breed::Newfoundland, roll);
+    if (newf == kNameGrim) ++grim;
+    if (newf == kNameHaiva || newf == kNameReverie || newf == kNameZero) ++newfOther;
+    if (rollName(Breed::Husky, roll) == kNameHaiva) ++haiva;
+    if (rollName(Breed::Corgi, roll) >= kNameCount) ++corgiSpecial;
+  }
+  EXPECT_EQ(grim, 10000 / kSpecialNameOdds);  // 10%, against 2.5% for a name
+  EXPECT_EQ(haiva, 10000 / kSpecialNameOdds);
+  EXPECT_EQ(newfOther, 0u);
+  EXPECT_EQ(corgiSpecial, 0u);
+  EXPECT_STREQ(dogName(kNameGrim), "Grim");
+  EXPECT_STREQ(dogName(kNameHaiva), "Haiva");
 }
 
 TEST(DogAdopt, BreedRollsCoverEveryDogAndRarelyAChameleon) {
