@@ -2361,7 +2361,12 @@ writes the current version.
 
 Versions 3 and 4 keep the version 2 layout; only the decay rate changed (v2 50,
 v3 100, v4 150 points/day). Older stat seconds are rescaled on load so the pet
-keeps the same number of points. `earned` and `everEarned` are bit sets indexed by
+keeps the same number of points.
+
+Version 5 keeps the size: `hedgehogDue` and a zero `reserved` byte occupy what
+was tail padding after `pagesToday`. Those bytes are zeroed when an older
+version is loaded, since padding was never written deliberately. Breed id 7 is
+the hedgehog; name index 41 (Zero) is its only name. `earned` and `everEarned` are bit sets indexed by
 `dog::Achievement` (append only).
 
 `/.crosspoint/dog_cemetery.bin` (dogs that died) and

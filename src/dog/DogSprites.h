@@ -18,7 +18,7 @@ struct DogAnchors {
   uint8_t neckX, neckY, headX, headY;
 };
 
-constexpr uint8_t kDogBreeds = 7;
+constexpr uint8_t kDogBreeds = 8;
 constexpr uint8_t kDogStages = 3;
 constexpr uint8_t kWearableSizes = 2;
 constexpr uint8_t kDogWidth = 64;

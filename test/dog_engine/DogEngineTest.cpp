@@ -698,3 +698,36 @@ TEST(DogAchievements, LostOnDeathAndRetirementButShadowsStay) {
   EXPECT_EQ(earnedCount(s), 0);
   EXPECT_TRUE(everEarned(s, Achievement::FirstBook));
 }
+
+// ---- Hedgehog ----------------------------------------------------------------
+
+TEST(DogHedgehog, LeavingWithTheWholeShelfMakesTheNextPetAHedgehog) {
+  DogState s = freshDog();
+  s.earned = kAllAchievements & ~achievementBit(Achievement::WellFed);
+  s.totalPages = kSeniorPages;
+  retire(s, kT0 + kDay);
+  EXPECT_EQ(s.hedgehogDue, 0);  // one short of the full shelf
+
+  adopt(s, Breed::Corgi, 0, kT0 + kDay);
+  s.earned = kAllAchievements;
+  s.totalPages = kSeniorPages;
+  retire(s, kT0 + 2 * kDay);
+  EXPECT_EQ(s.hedgehogDue, 1);
+
+  adopt(s, Breed::Hedgehog, rollName(Breed::Hedgehog, 12345), kT0 + 2 * kDay);
+  EXPECT_EQ(s.hedgehogDue, 0);
+  EXPECT_EQ(s.nameIndex, kNameZero);
+  EXPECT_STREQ(dogName(s.nameIndex), "Zero");
+  EXPECT_EQ(rerollName(Breed::Hedgehog, kNameZero, 7), kNameZero);
+}
+
+TEST(DogHedgehog, DyingWithTheWholeShelfCountsToo) {
+  DogState s = freshDog();
+  s.earned = kAllAchievements;
+  ASSERT_TRUE(tick(s, kT0 + 30 * kDay).died);
+  EXPECT_EQ(s.hedgehogDue, 1);
+}
+
+TEST(DogHedgehog, NeverRolledAtRandom) {
+  for (uint32_t roll = 0; roll < 100000; ++roll) EXPECT_NE(rollBreed(roll), Breed::Hedgehog);
+}

@@ -59,6 +59,11 @@ struct DogState {
   uint16_t booksFinished;  // with this pet
   uint16_t streakDays;     // local days in a row ending at lastReadDay
   uint16_t pagesToday;     // credited pages on lastReadDay
+
+  // --- Save version 5: uses what was tail padding, so the size is unchanged ---
+  // Set when a pet leaves with every achievement: the next adoption is a hedgehog.
+  uint8_t hedgehogDue;
+  uint8_t reserved;  // keep zero
 };
 
 static_assert(std::is_trivially_copyable_v<DogState>, "DogState is persisted as raw bytes");

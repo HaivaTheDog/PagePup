@@ -17,7 +17,7 @@ constexpr size_t kBufferBytes = kRowBytes * kHeight;
 static_assert(kWidth % 32 == 0, "rows must need no BMP padding");
 
 static const char* const kPetNames[kBreedCount] = {
-    "husky", "newfoundland", "dalmatian", "corgi", "golden_retriever", "chameleon", "pet_rock",
+    "husky", "newfoundland", "dalmatian", "corgi", "golden_retriever", "chameleon", "pet_rock", "hedgehog",
 };
 static const char* const kStageNames[] = {"puppy", "adult", "senior"};
 static const char* const kPoseNames[kPoseCount] = {"stand", "sit", "happy", "sad", "sleep"};

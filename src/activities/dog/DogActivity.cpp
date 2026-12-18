@@ -51,6 +51,8 @@ const char* breedName(const dog::Breed breed) {
       return tr(STR_DOG_BREED_CHAMELEON);
     case dog::Breed::PetRock:
       return tr(STR_DOG_BREED_PET_ROCK);
+    case dog::Breed::Hedgehog:
+      return tr(STR_DOG_BREED_HEDGEHOG);
   }
   return tr(STR_DOG_BREED_HUSKY);
 }
@@ -58,7 +60,9 @@ const char* breedName(const dog::Breed breed) {
 const char* stageName(const dog::Breed breed, const dog::Stage stage) {
   switch (stage) {
     case dog::Stage::Puppy:
-      return breed == dog::Breed::Chameleon ? tr(STR_DOG_STAGE_HATCHLING) : tr(STR_DOG_STAGE_PUPPY);
+      if (breed == dog::Breed::Chameleon) return tr(STR_DOG_STAGE_HATCHLING);
+      if (breed == dog::Breed::Hedgehog) return tr(STR_DOG_STAGE_HOGLET);
+      return tr(STR_DOG_STAGE_PUPPY);
     case dog::Stage::Adult:
       return tr(STR_DOG_STAGE_ADULT);
     case dog::Stage::Senior:
@@ -180,6 +184,8 @@ void DogActivity::onEnter() {
   if (fresh >= 0 && mode == Mode::Main) {
     snprintf(statusBuf, sizeof(statusBuf), tr(STR_DOG_SHELF_NEW_FORMAT), trophyName(static_cast<uint8_t>(fresh)));
     status = statusBuf;
+    // The last item fills the shelf: hint at the hedgehog without naming it.
+    if (state().earned == dog::kAllAchievements) status = tr(STR_DOG_SHELF_COMPLETE);
   }
   scene.allocate();
   updateScene();
@@ -508,6 +514,10 @@ void DogActivity::activateAdopt() {
       enterMode(Mode::Main);
       // The chameleon passes as a dog until it comes home.
       status = adoptBreed == dog::Breed::Chameleon ? tr(STR_DOG_CHAMELEON_REVEAL) : tr(STR_DOG_MSG_WELCOME);
+      if (adoptBreed == dog::Breed::Hedgehog) {
+        snprintf(statusBuf, sizeof(statusBuf), tr(STR_DOG_HEDGEHOG_WELCOME_FORMAT), dog::dogName(adoptName));
+        status = statusBuf;
+      }
       break;
     case 1:
       adoptName = dog::rerollName(adoptBreed, adoptName, dog::app::random32());
@@ -757,6 +767,7 @@ int DogActivity::drawAdoptPanel(int y) const {
   y += lineHeight + 4;
   const char* prompt = tr(STR_DOG_ADOPT_PROMPT);
   if (adoptBreed == dog::Breed::PetRock) prompt = tr(STR_DOG_ADOPT_ROCK);
+  if (adoptBreed == dog::Breed::Hedgehog) prompt = tr(STR_DOG_ADOPT_HEDGEHOG);
   if (adoptBreed == dog::Breed::Chameleon) prompt = tr(STR_DOG_ADOPT_CHAMELEON);
   renderer.drawCenteredText(UI_10_FONT_ID, y, prompt);
   return y + lineHeight + 12;

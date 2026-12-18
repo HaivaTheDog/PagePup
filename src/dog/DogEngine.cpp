@@ -100,6 +100,8 @@ void noteReadingDay(DogState& s, const LocalClock& clock) {
 }
 
 void clearActiveDog(DogState& s) {
+  // A pet that leaves with the whole shelf earns the hedgehog.
+  if (s.hasDog && s.earned == kAllAchievements) s.hedgehogDue = 1;
   s.hasDog = false;
   s.sitter = false;
   s.needsResync = false;
@@ -192,6 +194,7 @@ void adopt(DogState& s, const Breed breed, const uint8_t nameIndex, const uint32
   s.hasDog = true;
   s.breed = breed;
   s.nameIndex = static_cast<uint8_t>(nameIndex % kNameTableCount);
+  if (isHedgehog(breed)) s.hedgehogDue = 0;
   const uint8_t start = isPetRock(breed) ? kStatMaxPoints : kAdoptStartPoints;
   s.hungerSeconds = pointsToSeconds(start);
   s.happinessSeconds = pointsToSeconds(start);
@@ -221,6 +224,8 @@ uint8_t specialName(const Breed breed) {
   switch (breed) {
     case Breed::Chameleon:
       return kNameReverie;
+    case Breed::Hedgehog:
+      return kNameZero;
     case Breed::Newfoundland:
       return kNameGrim;
     case Breed::Husky:
@@ -231,7 +236,7 @@ uint8_t specialName(const Breed breed) {
 }
 
 // Breeds that only ever have their special name.
-bool fixedName(const Breed breed) { return breed == Breed::Chameleon; }
+bool fixedName(const Breed breed) { return breed == Breed::Chameleon || breed == Breed::Hedgehog; }
 
 }  // namespace
 

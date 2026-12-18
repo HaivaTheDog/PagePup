@@ -24,7 +24,7 @@ OUT_CPP = ROOT / "src" / "dog" / "DogSprites.cpp"
 
 # Order matches dog::Breed. A breed with dogs/<breed>.png (no stage suffix) uses
 # that one image, and one anchors.json entry, for every stage.
-BREEDS = ["husky", "newfoundland", "dalmatian", "corgi", "golden_retriever", "chameleon", "pet_rock"]
+BREEDS = ["husky", "newfoundland", "dalmatian", "corgi", "golden_retriever", "chameleon", "pet_rock", "hedgehog"]
 STAGES = ["puppy", "adult", "senior"]
 TOYS = ["tennis_ball", "rope_tug", "plush_squirrel", "squeaky_bone"]
 WEARABLES = ["plaid_bandana", "bow_tie", "little_crown", "knitted_beanie"]

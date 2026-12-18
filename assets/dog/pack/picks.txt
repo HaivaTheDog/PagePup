@@ -71,3 +71,14 @@ pet_rock_stand 4
 pet_rock_happy 13
 pet_rock_sleep 4
 golden_retriever_puppy_stand2 1 golden_retriever_puppy_stand
+# Hedgehog (40 px grown-up, 32 px hoglet; senior copies the grown-up)
+hedgehog_adult_stand 16
+hedgehog_adult_sit 22
+hedgehog_adult_happy 34
+hedgehog_adult_sad 5
+hedgehog_adult_sleep 22
+hedgehog_puppy_stand 32
+hedgehog_puppy_sit 3
+hedgehog_puppy_happy 62
+hedgehog_puppy_sad 39
+hedgehog_puppy_sleep 45

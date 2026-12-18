@@ -4005,6 +4005,10 @@ class SimulatorSmokeTest {
          dog::Item::None, 70},
         {"dog_pet_rock", dog::Breed::PetRock, 10, dog::Item::TennisBall, dog::Item::LittleCrown,
          dog::Item::DoghouseBanner, 100},
+        {"dog_hedgehog_puppy", dog::Breed::Hedgehog, 20, dog::Item::TennisBall, dog::Item::None, dog::Item::PlushBed,
+         70},
+        {"dog_hedgehog_adult", dog::Breed::Hedgehog, 400, dog::Item::RopeTug, dog::Item::LittleCrown,
+         dog::Item::None, 30},
     };
     for (const auto& pose : poses) {
       auto& s = DOG_STORE.state();
@@ -4111,6 +4115,15 @@ class SimulatorSmokeTest {
     rock.render(std::move(lock));
     captureStatusBarScreen("dog_adopt_rock");
     rock.onExit();
+    // A pet that leaves with the whole shelf: the next adoption is the hedgehog,
+    // even ahead of a pet rock.
+    DOG_STORE.state().hedgehogDue = 1;
+    DogActivity hog(renderer, input);
+    hog.onEnter();
+    hog.render(std::move(lock));
+    captureStatusBarScreen("dog_adopt_hedgehog");
+    hog.onExit();
+    DOG_STORE.state().hedgehogDue = 0;
   }
 
   static void verifyIntervalLayout() {

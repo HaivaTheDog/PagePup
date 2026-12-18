@@ -259,7 +259,7 @@ that are about reading rather than outfits.
 - The Home card has two columns: art, name and mood on the left; Biscuits,
   Hunger and Happiness on the right with values right-aligned, so three-digit
   values never overflow. Starving and new-shelf alerts sit on the bottom row.
-- The Pet & Brush cooldown says "<name> just had some love. Try again in N min."
+- The Pet & Brush cooldown says "<name> just had cuddles. Again in N min."
 - The chameleon passes as "A... puppy?" ("What a weird-looking dog...") on the
   adoption screen, and is revealed as a chameleon once adopted.
 - The pet rock's retire row reads "Release to the Garden".
@@ -274,4 +274,24 @@ Haiva 43).
 - A Newfoundland is named **Grim**, and a Husky **Haiva**, one roll in 10
   (`kSpecialNameOdds`), against 2.5% for any one ordinary name. Other breeds
   never get a special name.
-- **Zero** is reserved for a future rare pet.
+- **Zero** is the hedgehog's only name (section 19).
+
+## 19. The hedgehog
+
+A rare pet earned by reading, never rolled at random (`Breed::Hedgehog` = 7).
+
+- **Unlock:** when a pet leaves (retires or dies) with all 12 achievements on
+  its shelf, `DogState::hedgehogDue` is set and the next adoption is a hedgehog,
+  ahead of the pet rock. Adopting it clears the flag; filling the shelf again
+  earns another. When the 12th item arrives the pet screen hints "Shelf full! A
+  surprise awaits your next pet." without naming it.
+- **Name:** always **Zero**; New Name keeps it. The baby stage is a **Hoglet**.
+- **Adoption:** "What's this? Your reading earned a surprise!", then "Zero
+  curls up in a happy ball. Welcome home!" Status lines stay under about 46
+  characters so they fit one line on the X3.
+- **Art:** PixelLab, two looks to save generations: a 32 px hoglet and a 40 px
+  grown-up that the senior stage reuses (`assets/dog/pack/pets/hedgehog_*`,
+  copied to the senior names). Firmware sprites `assets/dog/dogs/hedgehog_*.png`
+  are the stand poses on the 64x64 canvas; the 16x16 breed icon is hand-drawn.
+  Smaller than the dogs on purpose.
+- Decay, care, biscuits and achievements are the same as for a dog.

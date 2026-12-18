@@ -2,6 +2,7 @@
 
 ### Added
 
+- A rare hedgehog, Zero: fill the whole Shelf with one pet, and the next adoption is a hedgehog.
 - Adopt a virtual dog (Husky or Newfoundland) from `Dog` on Home. Reading new pages earns biscuits to feed, treat, and play with it, and finishing a book finds an item for its backpack. The dog grows from puppy to senior as you read, can be retired to the Good Dogs hall, and is lost after five days without food. A pet sitter pauses everything while you're away. Turn the dog off in `Settings > System > Dog Companion`.
 - Adopt a Dalmatian, Corgi or Golden Retriever too, or, one time in 100, a chameleon. Lose three dogs in a row and the shelter hands you a pet rock that never gets hungry and can retire whenever you like. The Dog screen now shows a cozy room whose window follows day and night.
 - Copy the optional dog art pack to `/dog/` on the SD card for full-width illustrated scenes. The dog now stands, sits, sleeps, mopes when hungry and perks up after you care for it, with art for every breed, the chameleon (now perched on its branch) and the pet rock.

@@ -15,8 +15,9 @@ enum class Breed : uint8_t {
   GoldenRetriever = 4,
   Chameleon = 5,  // rare adoption roll
   PetRock = 6,    // given after kPetRockDeaths deaths in a row
+  Hedgehog = 7,   // given after a pet earns every achievement
 };
-constexpr uint8_t kBreedCount = 7;
+constexpr uint8_t kBreedCount = 8;
 // Breeds an ordinary adoption picks from (the dogs).
 constexpr uint8_t kDogBreedCount = 5;
 // An adoption roll is a chameleon one time in this many.
@@ -25,6 +26,7 @@ constexpr uint32_t kChameleonOdds = 100;
 constexpr uint8_t kPetRockDeaths = 3;
 
 constexpr bool isPetRock(const Breed breed) { return breed == Breed::PetRock; }
+constexpr bool isHedgehog(const Breed breed) { return breed == Breed::Hedgehog; }
 
 enum class Stage : uint8_t { Puppy = 0, Adult = 1, Senior = 2 };
 

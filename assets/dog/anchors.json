@@ -188,5 +188,35 @@
    32,
    16
   ]
+ },
+ "hedgehog_puppy": {
+  "neck": [
+   39,
+   55
+  ],
+  "head": [
+   41,
+   45
+  ]
+ },
+ "hedgehog_adult": {
+  "neck": [
+   41,
+   54
+  ],
+  "head": [
+   45,
+   42
+  ]
+ },
+ "hedgehog_senior": {
+  "neck": [
+   41,
+   54
+  ],
+  "head": [
+   45,
+   42
+  ]
  }
 }

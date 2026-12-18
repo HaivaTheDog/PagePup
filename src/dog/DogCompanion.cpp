@@ -132,6 +132,7 @@ bool takeDeathAnnouncement(MemorialRecord& out) {
 }
 
 Breed nextAdoptionBreed() {
+  if (DOG_STORE.state().hedgehogDue) return Breed::Hedgehog;
   uint32_t deaths[kPetRockDeaths] = {};
   uint8_t deathCount = 0;
   MemorialRecord record{};
