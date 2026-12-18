@@ -4009,6 +4009,7 @@ class SimulatorSmokeTest {
          70},
         {"dog_hedgehog_adult", dog::Breed::Hedgehog, 400, dog::Item::RopeTug, dog::Item::LittleCrown,
          dog::Item::None, 30},
+        {"dog_dalmatian_starving", dog::Breed::Dalmatian, 300, dog::Item::None, dog::Item::None, dog::Item::None, 0},
     };
     for (const auto& pose : poses) {
       auto& s = DOG_STORE.state();

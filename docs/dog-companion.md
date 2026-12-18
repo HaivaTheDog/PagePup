@@ -256,9 +256,10 @@ that are about reading rather than outfits.
 
 ## 17. Home card and small wording fixes
 
-- The Home card has two columns: art, name and mood on the left; Biscuits,
-  Hunger and Happiness on the right with values right-aligned, so three-digit
-  values never overflow. Starving and new-shelf alerts sit on the bottom row.
+- The Home card (rounded, 2px border) shows the room scene at 2x on the left.
+  On the right: the name, the mood with its icon (or a black alert pill:
+  "Starving! N h left", "New shelf item!"), Hunger and Happiness as filled bars
+  with their icons and values, and the biscuit count.
 - The Pet & Brush cooldown says "<name> just had cuddles. Again in N min."
 - The chameleon passes as "A... puppy?" ("What a weird-looking dog...") on the
   adoption screen, and is revealed as a chameleon once adopted.

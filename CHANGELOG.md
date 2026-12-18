@@ -13,7 +13,7 @@
 ### Changed
 
 - The chameleon is always named Reverie. Newfoundlands are more often named Grim, and Huskies Haiva.
-- The PagePup Home card uses two columns, so biscuits, hunger and happiness no longer overflow the box at three digits.
+- The PagePup Home card is redesigned: a bigger pet, hunger and happiness bars, mood icons, and alerts that stand out.
 - The Pet & Brush cooldown message names your pet and says how many minutes are left.
 - Farmhouse is now called The Farmhouse.
 - Pets need more attention: a full pet is empty after 16 hours and dies after a further day without food.
