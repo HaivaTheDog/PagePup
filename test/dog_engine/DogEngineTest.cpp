@@ -337,16 +337,17 @@ TEST(DogCare, PetIsFreeWithTwoHourCooldown) {
 
 // ---- Reading -----------------------------------------------------------------
 
-TEST(DogReading, OneBiscuitPerFivePagesWithDwell) {
+TEST(DogReading, OneBiscuitPerThreePagesWithDwell) {
+  static_assert(kPagesPerBiscuit == 3, "one biscuit every 3 new pages");
   DogState s = freshDog();
   PageCreditTracker t;
-  EXPECT_EQ(readPages(s, t, 1, 4), 4u);
+  EXPECT_EQ(readPages(s, t, 1, 2), 2u);
   EXPECT_EQ(s.biscuits, 0);
-  EXPECT_EQ(readPages(s, t, 1, 1, 4), 1u);
+  EXPECT_EQ(readPages(s, t, 1, 1, 2), 1u);
   EXPECT_EQ(s.biscuits, 1);
-  EXPECT_EQ(readPages(s, t, 1, 15, 5), 15u);
-  EXPECT_EQ(s.biscuits, 4);
-  EXPECT_EQ(s.totalPages, 20u);
+  EXPECT_EQ(readPages(s, t, 1, 18, 3), 18u);
+  EXPECT_EQ(s.biscuits, 7);
+  EXPECT_EQ(s.totalPages, 21u);
 }
 
 TEST(DogReading, FastFlippingEarnsNothing) {

@@ -92,7 +92,7 @@ constexpr uint32_t kSeniorPages = 1000;
 constexpr uint16_t kWalletCap = 250;
 constexpr uint32_t kPageDwellMs = 3000;
 // One biscuit for every this many new pages read with the current pet.
-constexpr uint32_t kPagesPerBiscuit = 5;
+constexpr uint32_t kPagesPerBiscuit = 3;
 
 constexpr uint16_t kFeedCost = 8;
 constexpr uint8_t kFeedHunger = 25;
