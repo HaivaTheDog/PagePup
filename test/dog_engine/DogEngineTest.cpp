@@ -122,7 +122,7 @@ TEST(DogPetRock, StillWearsItemsAndEarnsBiscuits) {
   DogState s{};
   adopt(s, Breed::PetRock, 0, kT0);
   PageCreditTracker t;
-  EXPECT_EQ(readPages(s, t, 42, 5), 5u);
+  EXPECT_EQ(readPages(s, t, 42, kPagesPerBiscuit), kPagesPerBiscuit);
   EXPECT_EQ(s.biscuits, 1);
   EXPECT_EQ(onBookCompleted(s, 42, 0).result, LootResult::Added);
   EXPECT_TRUE(equipFromBackpack(s, 0));
@@ -337,17 +337,17 @@ TEST(DogCare, PetIsFreeWithTwoHourCooldown) {
 
 // ---- Reading -----------------------------------------------------------------
 
-TEST(DogReading, OneBiscuitPerThreePagesWithDwell) {
-  static_assert(kPagesPerBiscuit == 3, "one biscuit every 3 new pages");
+TEST(DogReading, OneBiscuitPerTwoPagesWithDwell) {
+  static_assert(kPagesPerBiscuit == 2, "one biscuit every 2 new pages");
   DogState s = freshDog();
   PageCreditTracker t;
-  EXPECT_EQ(readPages(s, t, 1, 2), 2u);
+  EXPECT_EQ(readPages(s, t, 1, 1), 1u);
   EXPECT_EQ(s.biscuits, 0);
-  EXPECT_EQ(readPages(s, t, 1, 1, 2), 1u);
+  EXPECT_EQ(readPages(s, t, 1, 1, 1), 1u);
   EXPECT_EQ(s.biscuits, 1);
-  EXPECT_EQ(readPages(s, t, 1, 18, 3), 18u);
-  EXPECT_EQ(s.biscuits, 7);
-  EXPECT_EQ(s.totalPages, 21u);
+  EXPECT_EQ(readPages(s, t, 1, 18, 2), 18u);
+  EXPECT_EQ(s.biscuits, 10);
+  EXPECT_EQ(s.totalPages, 20u);
 }
 
 TEST(DogReading, FastFlippingEarnsNothing) {

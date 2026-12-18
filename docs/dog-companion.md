@@ -45,7 +45,7 @@ CrossInk scope (`SCOPE.md`: no games), so keep reader-code touch points minimal.
 
 ## 5. Page Biscuits
 
-- +1 biscuit for every 3 page turns that move past the furthest page previously reached in that
+- +1 biscuit for every 2 page turns that move past the furthest page previously reached in that
   book **and** the previous page was shown ≥ 3 s. Re-reading earns nothing.
 - No anti-farming beyond that (font-size re-pagination etc. is accepted).
 - Wallet cap: **250** biscuits. Pages read at the cap still count toward growth.
@@ -220,7 +220,7 @@ that are about reading rather than outfits.
 - **Decay:** 150 points a day (`kSecondsPerPoint` 576): a full pet is empty after
   16 hours, then starves (Hungry, sad pose) and dies 24 hours after reaching
   zero, 40 hours from full. A fresh pet at 80 runs out in about 13 hours.
-- **Earning:** 1 biscuit per 3 new pages (`kPagesPerBiscuit`; was 5), counted from the
+- **Earning:** 1 biscuit per 2 new pages (`kPagesPerBiscuit`; was 5, then 3), counted from the
   pet's lifetime page total so no extra save field is needed.
 - **No reading drain.** An earlier build drained stats 6x as fast while reading;
   it was dropped as too punishing next to the faster base decay.
@@ -266,6 +266,11 @@ that are about reading rather than outfits.
 - The pet rock's retire row reads "Release to the Garden".
 - While the sitter has the pet, the room stands empty and the Home card's mood
   line reads "At the sitter" beside the suitcase icon.
+- The Home card draws the pet on plain white; while the sitter has the pet it
+  draws the empty built-in room instead, with no badge.
+- The built-in rooms (`assets/dog/rooms/`, 112x64) are the pack room shrunk by
+  `scripts/dog_art/make_builtin_rooms.py`. Without the SD pack, the PagePup
+  screen shows that room only while the pet is away; a pet is drawn on white.
 
 ## 18. Special names
 

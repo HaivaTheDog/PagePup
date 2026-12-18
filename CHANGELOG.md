@@ -12,14 +12,18 @@
 
 ### Changed
 
-- While the pet sitter has your pet, the Home card says "At the sitter".
+- While the pet sitter has your pet, the Home card says "At the sitter" and shows the empty room.
 - The chameleon is always named Reverie. Newfoundlands are more often named Grim, and Huskies Haiva.
 - The PagePup Home card is redesigned: a bigger pet, hunger and happiness bars, mood icons, and alerts that stand out.
 - The Pet & Brush cooldown message names your pet and says how many minutes are left.
 - Farmhouse is now called The Farmhouse.
 - Pets need more attention: a full pet is empty after 16 hours and dies after a further day without food.
-- Biscuits are scarcer: one for every 3 new pages instead of every page. Pet & Brush can be used every 2 hours instead of 4.
+- Biscuits are scarcer: one for every 2 new pages instead of every page. Pet & Brush can be used every 2 hours instead of 4.
 - The biscuit wallet holds 250 instead of 150.
+
+### Fixed
+
+- PagePup no longer shows the old placeholder room when the SD art pack is missing; the built-in room now matches the pack room.
 
 ## [v2.0.0] - 2026-11-24
 

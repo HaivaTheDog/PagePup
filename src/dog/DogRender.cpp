@@ -98,9 +98,9 @@ void drawScene(const GfxRenderer& renderer, const DogState& state, const int x, 
 
   // 0. The room, when asked for.
   if (room != Room::None) drawSprite(renderer, *sprites::kRoomTable[room == Room::Night ? 1 : 0], x, y, scale);
-  // The dog is away with the sitter: an empty room and the sitter badge.
+  // The dog is away with the sitter: the empty room, or the sitter badge when there is no room.
   if (state.sitter) {
-    drawSprite(renderer, sprites::kIconSitter, x + kBadgeX * scale, y + kBadgeY * scale, scale);
+    if (room == Room::None) drawSprite(renderer, sprites::kIconSitter, x + kBadgeX * scale, y + kBadgeY * scale, scale);
     return;
   }
   const Stage stage = stageOf(state);

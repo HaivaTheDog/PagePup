@@ -713,11 +713,14 @@ int DogActivity::drawSceneArt(const dog::DogState& s, const int y) const {
     scene.draw(renderer, (width - dog::pack::kWidth) / 2, y);
     return y + dog::pack::kHeight;
   }
-  // No SD art pack: the built-in sprites.
+  // No SD art pack: the built-in sprites. The small room is too busy behind a pet, so it only
+  // shows while the pet is away with the sitter.
   const int sceneW = dog::render::sceneWidth(kSceneScale);
   const int sceneH = dog::render::sceneHeight(kSceneScale);
-  dog::render::drawScene(renderer, s, (width - sceneW) / 2, y, kSceneScale,
-                         dog::app::isNight() ? dog::render::Room::Night : dog::render::Room::Day);
+  const dog::render::Room room = !s.sitter          ? dog::render::Room::None
+                                 : dog::app::isNight() ? dog::render::Room::Night
+                                                       : dog::render::Room::Day;
+  dog::render::drawScene(renderer, s, (width - sceneW) / 2, y, kSceneScale, room);
   return y + sceneH;
 }
 
