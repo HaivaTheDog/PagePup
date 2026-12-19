@@ -26,9 +26,10 @@ enum class Room : uint8_t { None, Day, Night };
 
 // The full dog scene (room, comfort layer, dog, wearable, toy, mood badge) with
 // its top-left at (x, y). While the pet sitter has the dog, only the room and the
-// sitter badge are drawn. Size: sceneWidth(scale) x sceneHeight(scale).
+// sitter badge are drawn, unless showAway is false (the Home card keeps the pet in
+// view and says "At the sitter" in text). Size: sceneWidth(scale) x sceneHeight(scale).
 void drawScene(const GfxRenderer& renderer, const DogState& state, int x, int y, int scale = kDefaultScale,
-               Room room = Room::None);
+               Room room = Room::None, bool showAway = true);
 constexpr int sceneWidth(const int scale = kDefaultScale) { return sprites::kSceneWidth * scale; }
 constexpr int sceneHeight(const int scale = kDefaultScale) { return sprites::kSceneHeight * scale; }
 

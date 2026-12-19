@@ -93,13 +93,13 @@ const sprites::Sprite* moodBadge(const Mood mood) {
 }
 
 void drawScene(const GfxRenderer& renderer, const DogState& state, const int x, const int y, const int scale,
-               const Room room) {
+               const Room room, const bool showAway) {
   if (!state.hasDog) return;
 
   // 0. The room, when asked for.
   if (room != Room::None) drawSprite(renderer, *sprites::kRoomTable[room == Room::Night ? 1 : 0], x, y, scale);
   // The dog is away with the sitter: the empty room, or the sitter badge when there is no room.
-  if (state.sitter) {
+  if (state.sitter && showAway) {
     if (room == Room::None) drawSprite(renderer, sprites::kIconSitter, x + kBadgeX * scale, y + kBadgeY * scale, scale);
     return;
   }
@@ -140,8 +140,8 @@ void drawScene(const GfxRenderer& renderer, const DogState& state, const int x, 
   const Item toy = state.equipped[static_cast<uint8_t>(Slot::Toy)];
   if (isRealItem(toy)) drawSprite(renderer, *itemSprite(toy), x + kToyX * scale, y + kToyY * scale, scale);
 
-  // 5. Badge: the pet sitter outranks mood.
-  const sprites::Sprite* badge = state.sitter ? &sprites::kIconSitter : moodBadge(moodOf(state));
+  // 5. Mood badge. (A pet with the sitter only gets here when showAway is false: no sitter sign.)
+  const sprites::Sprite* badge = moodBadge(moodOf(state));
   if (badge) drawSprite(renderer, *badge, x + kBadgeX * scale, y + kBadgeY * scale, scale);
 }
 

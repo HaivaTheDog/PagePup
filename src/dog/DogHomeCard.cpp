@@ -117,10 +117,8 @@ void drawCard(const GfxRenderer& renderer, const int x, const int y, const int w
     return;
   }
 
-  // At the sitter the pet is away: show the empty room rather than a blank box.
-  const render::Room room =
-      s.sitter ? (app::isNight() ? render::Room::Night : render::Room::Day) : render::Room::None;
-  render::drawScene(renderer, s, artX, artY, kScale, room);
+  // The pet stays in the picture even with the sitter; the mood line says "At the sitter".
+  render::drawScene(renderer, s, artX, artY, kScale, render::Room::None, /*showAway=*/false);
   renderer.drawRect(artX - 1, artY - 1, artW + 2, artH + 2, true);
 
   // Name, then mood (or an alert pill in its place).

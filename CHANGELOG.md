@@ -12,7 +12,7 @@
 
 ### Changed
 
-- While the pet sitter has your pet, the Home card says "At the sitter" and shows the empty room.
+- While the pet sitter has your pet, the Home card says "At the sitter" and keeps showing your pet.
 - The chameleon is always named Reverie. Newfoundlands are more often named Grim, and Huskies Haiva.
 - The PagePup Home card is redesigned: a bigger pet, hunger and happiness bars, mood icons, and alerts that stand out.
 - The Pet & Brush cooldown message names your pet and says how many minutes are left.

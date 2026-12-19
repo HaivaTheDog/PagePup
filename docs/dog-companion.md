@@ -266,8 +266,8 @@ that are about reading rather than outfits.
 - The pet rock's retire row reads "Release to the Garden".
 - While the sitter has the pet, the room stands empty and the Home card's mood
   line reads "At the sitter" beside the suitcase icon.
-- The Home card draws the pet on plain white; while the sitter has the pet it
-  draws the empty built-in room instead, with no badge.
+- The Home card always draws the pet on plain white, even while the sitter has
+  it; only the mood line ("At the sitter") tells.
 - The built-in rooms (`assets/dog/rooms/`, 112x64) are the pack room shrunk by
   `scripts/dog_art/make_builtin_rooms.py`. Without the SD pack, the PagePup
   screen shows that room only while the pet is away; a pet is drawn on white.
