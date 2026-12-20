@@ -3,6 +3,7 @@
 
 #include <cstring>
 
+#include "DogCustomPets.h"
 #include "DogEngine.h"
 #include "DogStore.h"
 #include "activities/reader/ProgressRecord.h"
@@ -147,12 +148,13 @@ TEST_F(DogStoreTest, TornMemorialAppendIsIgnoredAndRealigned) {
 }
 
 // Rewrites the newest save the way an older build wrote it: versions 2 to 6
-// stop before secondsPerPoint.
+// stop before secondsPerPoint, version 7 before the custom pet.
 static void downgradeSave(const uint16_t version) {
   auto& bytes = Storage.data(DogStore::STATE_PATH).bytes;
   const size_t payload = progress_record::readU16(bytes.data() + 6);
-  const size_t oldPayload = payload - sizeof(uint32_t);
-  // Drop secondsPerPoint (the last 4 state bytes), keep the 8-byte trailer.
+  const size_t dropped = sizeof(CustomPet) + (version < 7 ? sizeof(uint32_t) : 0);
+  const size_t oldPayload = payload - dropped;
+  // Drop the newer tail fields, keep the 8-byte trailer.
   bytes.erase(bytes.begin() + oldPayload, bytes.begin() + payload);
   progress_record::writeU16(bytes.data() + 4, version);
   progress_record::writeU16(bytes.data() + 6, static_cast<uint16_t>(oldPayload));
@@ -191,4 +193,83 @@ TEST_F(DogStoreTest, SaveFromABuildWithAnotherDecayRateKeepsItsPoints) {
   DOG_STORE.resetForTest();
   ASSERT_TRUE(DOG_STORE.load());
   EXPECT_EQ(hungerPoints(DOG_STORE.state()), 60);
+}
+
+TEST_F(DogStoreTest, Version7SaveLoadsWithoutACustomPet) {
+  DogState& s = DOG_STORE.state();
+  adopt(s, Breed::Corgi, 3, kT0);
+  s.totalPages = 77;
+  ASSERT_TRUE(DOG_STORE.save());
+  downgradeSave(7);
+  DOG_STORE.resetForTest();
+  ASSERT_TRUE(DOG_STORE.load());
+  EXPECT_EQ(DOG_STORE.state().breed, Breed::Corgi);
+  EXPECT_EQ(DOG_STORE.state().totalPages, 77u);
+  EXPECT_EQ(DOG_STORE.state().custom.id[0], '\0');
+}
+
+TEST_F(DogStoreTest, CustomPetSurvivesASave) {
+  CustomPet cat{};
+  strcpy(cat.id, "cat");
+  strcpy(cat.species, "Cat");
+  strcpy(cat.young, "Kitten");
+  strcpy(cat.name, "Mochi");
+  adopt(DOG_STORE.state(), Breed::Custom, 0, kT0, &cat);
+  ASSERT_TRUE(DOG_STORE.save());
+  DOG_STORE.resetForTest();
+  ASSERT_TRUE(DOG_STORE.load());
+  const DogState& s = DOG_STORE.state();
+  EXPECT_EQ(s.breed, Breed::Custom);
+  EXPECT_STREQ(s.custom.id, "cat");
+  EXPECT_STREQ(petName(s), "Mochi");
+}
+
+TEST_F(DogStoreTest, CustomPetWithoutAFolderNameBecomesAHusky) {
+  DogState& s = DOG_STORE.state();
+  adopt(s, Breed::Husky, 0, kT0);
+  s.breed = Breed::Custom;  // a damaged save: custom with no folder
+  ASSERT_TRUE(DOG_STORE.save());
+  DOG_STORE.resetForTest();
+  ASSERT_TRUE(DOG_STORE.load());
+  EXPECT_EQ(DOG_STORE.state().breed, Breed::Husky);
+}
+
+TEST_F(DogStoreTest, CustomMemorialKeepsThePetsWords) {
+  CustomPet cat{};
+  strcpy(cat.id, "cat");
+  strcpy(cat.species, "Cat");
+  strcpy(cat.name, "Mochi");
+  DogState& s = DOG_STORE.state();
+  adopt(s, Breed::Custom, 0, kT0, &cat);
+  const MemorialRecord gone = retire(s, kT0 + 10 * kSecondsPerDay);
+  ASSERT_TRUE(DOG_STORE.appendMemorial(gone));
+  EXPECT_STREQ(memorialName(gone, s), "Mochi");
+  // A dog after it: the cat's memorial still knows its name.
+  adopt(s, Breed::Husky, 2, kT0 + 11 * kSecondsPerDay);
+  MemorialRecord read{};
+  ASSERT_TRUE(DOG_STORE.readMemorial(MemorialKind::Retired, 0, read));
+  EXPECT_EQ(read.breed, Breed::Custom);
+  CustomPet words{};
+  ASSERT_TRUE(DOG_STORE.readCustomMemorial(read, words));
+  EXPECT_STREQ(words.species, "Cat");
+  EXPECT_STREQ(words.name, "Mochi");
+}
+
+TEST(DogPetText, ReadsTheKeysTrimmedAndCut) {
+  const char text[] = "# My cat\r\nSpecies = Cat\r\nyoung=Kitten\nname=A name that is far too long\nbogus=1\n";
+  CustomPet pet{};
+  custom::parsePetText(text, sizeof(text) - 1, "cat", pet);
+  EXPECT_STREQ(pet.id, "cat");
+  EXPECT_STREQ(pet.species, "Cat");
+  EXPECT_STREQ(pet.young, "Kitten");
+  EXPECT_STREQ(pet.name, "A name that is ");  // 15 characters fit
+}
+
+TEST(DogPetText, SpeciesFallsBackToTheFolder) {
+  const char text[] = "young=Owlet";
+  CustomPet pet{};
+  custom::parsePetText(text, sizeof(text) - 1, "owl", pet);
+  EXPECT_STREQ(pet.species, "owl");
+  EXPECT_STREQ(pet.young, "Owlet");
+  EXPECT_EQ(pet.name[0], '\0');
 }

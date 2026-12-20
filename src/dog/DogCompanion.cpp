@@ -5,6 +5,7 @@
 #include <TrustedTime.h>
 
 #include "CrossPointSettings.h"
+#include "DogCustomPets.h"
 #include "DogStore.h"
 
 #ifndef SIMULATOR
@@ -85,6 +86,7 @@ void tickNow() {
     return;
   }
   if (s.lastTickTime != before) DOG_STORE.markDirty();
+  custom::prepareCard(s);
 }
 
 void notePageShown(const std::string& bookPath, const uint32_t position) {

@@ -14,6 +14,16 @@ struct BookProgress {
   uint32_t nextUncredited;
 };
 
+// A drop-in pet made by anyone: the folder /dog/pets/<id>/ plus the words from
+// its pet.txt, copied in at adoption so render never reads the SD card and the
+// pet keeps its names if the folder is later removed. All NUL-terminated.
+struct CustomPet {
+  char id[12];       // folder name
+  char species[16];  // "Cat"
+  char young[16];    // what the baby stage is called ("Kitten"); empty = "Puppy <species>"
+  char name[16];     // a fixed name; empty = a name from the usual list
+};
+
 // Everything that is persisted to /.crosspoint/dog_state.bin. Kept trivially
 // copyable with fixed-size arrays (no heap): about 900 bytes, held once as a
 // static singleton by the store.
@@ -72,6 +82,11 @@ struct DogState {
   // The decay rate the stat seconds were saved at. Loading at another rate
   // (a retuned build) rescales them so the pet keeps the same points.
   uint32_t secondsPerPoint;
+
+  // --- Save version 8: appended ---
+  // Set while breed is Breed::Custom. Kept after the pet leaves (until the next
+  // adoption) so its memorial and goodbye notice can still name it.
+  CustomPet custom;
 };
 
 static_assert(std::is_trivially_copyable_v<DogState>, "DogState is persisted as raw bytes");

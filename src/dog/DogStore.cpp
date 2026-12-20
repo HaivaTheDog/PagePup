@@ -21,9 +21,14 @@ static_assert(PAYLOAD_BYTES <= 0xFFFF, "payload size is stored as u16");
 // Versions 2 to 6 end after stageReached; version 7 appends secondsPerPoint.
 constexpr size_t STATE_BYTES_V6 = offsetof(dog::DogState, stageReached) + 1;
 static_assert(offsetof(dog::DogState, secondsPerPoint) == STATE_BYTES_V6, "secondsPerPoint must follow stageReached");
-static_assert(sizeof(dog::DogState) == STATE_BYTES_V6 + 4, "DogState gained tail padding");
 constexpr size_t PAYLOAD_BYTES_V6 = HEADER_BYTES + STATE_BYTES_V6;
 constexpr size_t FILE_BYTES_V6 = PAYLOAD_BYTES_V6 + TRAILER_BYTES;
+// Version 7 ends after secondsPerPoint; version 8 appends the custom pet.
+constexpr size_t STATE_BYTES_V7 = offsetof(dog::DogState, custom);
+static_assert(STATE_BYTES_V7 == STATE_BYTES_V6 + 4, "custom must follow secondsPerPoint");
+static_assert(sizeof(dog::DogState) == STATE_BYTES_V7 + sizeof(dog::CustomPet), "DogState gained tail padding");
+constexpr size_t PAYLOAD_BYTES_V7 = HEADER_BYTES + STATE_BYTES_V7;
+constexpr size_t FILE_BYTES_V7 = PAYLOAD_BYTES_V7 + TRAILER_BYTES;
 
 // Version 1 had no achievement fields. They were appended, so a version 1
 // state is the prefix of DogState that ends where `earned` starts.
@@ -68,7 +73,8 @@ SlotInfo readSlot(const char* path, dog::DogState* out) {
   const size_t size = file.fileSize();
   const bool v1 = size == FILE_BYTES_V1;
   const bool legacy = size == FILE_BYTES_V6;  // versions 2 to 6
-  if (size != FILE_BYTES && !v1 && !legacy) {
+  const bool v7 = size == FILE_BYTES_V7;
+  if (size != FILE_BYTES && !v1 && !legacy && !v7) {
     LOG_ERR(TAG, "%s has unexpected size %u", path, static_cast<unsigned>(size));
     file.close();
     return info;
@@ -79,10 +85,12 @@ SlotInfo readSlot(const char* path, dog::DogState* out) {
     LOG_ERR(TAG, "Short read of %s", path);
     return info;
   }
-  const size_t payload = v1 ? PAYLOAD_BYTES_V1 : (legacy ? PAYLOAD_BYTES_V6 : PAYLOAD_BYTES);
+  const size_t payload =
+      v1 ? PAYLOAD_BYTES_V1 : (legacy ? PAYLOAD_BYTES_V6 : (v7 ? PAYLOAD_BYTES_V7 : PAYLOAD_BYTES));
   const uint16_t version = progress_record::readU16(gScratch + 4);
   const bool versionOk = v1       ? version == VERSION_V1
                          : legacy ? (version >= 2 && version <= 6)
+                         : v7     ? version == 7
                                   : version == DogStore::VERSION;
   if (progress_record::readU32(gScratch) != DogStore::MAGIC || !versionOk ||
       progress_record::readU16(gScratch + 6) != payload) {
@@ -97,7 +105,7 @@ SlotInfo readSlot(const char* path, dog::DogState* out) {
   info.seq = progress_record::readU32(gScratch + payload);
   if (out) {
     *out = dog::DogState{};
-    memcpy(out, gScratch + HEADER_BYTES, v1 ? STATE_BYTES_V1 : (legacy ? STATE_BYTES_V6 : sizeof(dog::DogState)));
+    memcpy(out, gScratch + HEADER_BYTES, payload - HEADER_BYTES);
     if (version < 5) {
       // Before version 5 these bytes were padding: never trust them.
       out->hedgehogDue = 0;
@@ -108,7 +116,7 @@ SlotInfo readSlot(const char* path, dog::DogState* out) {
       // pages) so a later puppy stage does not shrink a grown pet.
       out->stageReached = out->totalPages >= 1000 ? 2 : (out->totalPages >= 200 ? 1 : 0);
     }
-    uint32_t oldPerPoint = version < DogStore::VERSION ? legacySecondsPerPoint(version) : out->secondsPerPoint;
+    uint32_t oldPerPoint = version < 7 ? legacySecondsPerPoint(version) : out->secondsPerPoint;
     if (oldPerPoint == 0 || oldPerPoint > dog::kSecondsPerDay) oldPerPoint = dog::kSecondsPerPoint;  // damaged
     if (oldPerPoint != dog::kSecondsPerPoint) {
       // Same points, new decay rate (an older save or a retuned build).
@@ -127,11 +135,29 @@ SlotInfo readSlot(const char* path, dog::DogState* out) {
   return info;
 }
 
+void terminate(dog::CustomPet& c) {
+  c.id[sizeof(c.id) - 1] = '\0';
+  c.species[sizeof(c.species) - 1] = '\0';
+  c.young[sizeof(c.young) - 1] = '\0';
+  c.name[sizeof(c.name) - 1] = '\0';
+}
+
+// One custom pet's details beside its memorial, matched by kind and end time.
+struct CustomMemorial {
+  uint32_t endTime;
+  uint8_t kind;
+  uint8_t reserved[3];
+  dog::CustomPet pet;
+};
+static_assert(sizeof(CustomMemorial) == 8 + sizeof(dog::CustomPet), "CustomMemorial is persisted as raw bytes");
+
 bool validItem(const dog::Item item) { return item == dog::Item::None || dog::isRealItem(item); }
 
 // Raw bytes came off a removable card: reject values the engine cannot handle.
 void sanitize(dog::DogState& s) {
   if (static_cast<uint8_t>(s.breed) >= dog::kBreedCount) s.breed = dog::Breed::Husky;
+  terminate(s.custom);
+  if (s.breed == dog::Breed::Custom && !s.custom.id[0]) s.breed = dog::Breed::Husky;
   s.nameIndex = static_cast<uint8_t>(s.nameIndex % dog::kNameTableCount);
   if (s.hungerSeconds > dog::kStatMaxSeconds) s.hungerSeconds = dog::kStatMaxSeconds;
   if (s.happinessSeconds > dog::kStatMaxSeconds) s.happinessSeconds = dog::kStatMaxSeconds;
@@ -244,6 +270,50 @@ bool DogStore::appendMemorial(const dog::MemorialRecord& record) {
     LOG_ERR(TAG, "Could not append to %s", path);
     return false;
   }
+  if (record.breed == dog::Breed::Custom) appendCustomMemorial(record);
+  return true;
+}
+
+void DogStore::appendCustomMemorial(const dog::MemorialRecord& record) {
+  CustomMemorial entry{};
+  entry.endTime = record.endTime;
+  entry.kind = static_cast<uint8_t>(record.kind);
+  entry.pet = state_.custom;  // the engine keeps it until the next adoption
+  HalFile file = Storage.open(CUSTOM_MEMORIALS_PATH, O_RDWR | O_CREAT);
+  if (!file) {
+    LOG_ERR(TAG, "Could not open %s", CUSTOM_MEMORIALS_PATH);
+    return;
+  }
+  const size_t aligned = file.fileSize() - file.fileSize() % sizeof(CustomMemorial);
+  const bool ok = file.seekSet(aligned) &&
+                  file.write(reinterpret_cast<const uint8_t*>(&entry), sizeof(entry)) == sizeof(entry);
+  file.flush();
+  file.sync();
+  file.close();
+  if (!ok) LOG_ERR(TAG, "Could not append to %s", CUSTOM_MEMORIALS_PATH);
+}
+
+bool DogStore::readCustomMemorial(const dog::MemorialRecord& record, dog::CustomPet& out) const {
+  out = dog::CustomPet{};
+  if (record.breed != dog::Breed::Custom || !Storage.exists(CUSTOM_MEMORIALS_PATH)) return false;
+  HalFile file;
+  if (!Storage.openFileForRead(TAG, CUSTOM_MEMORIALS_PATH, file)) return false;
+  const size_t count = file.fileSize() / sizeof(CustomMemorial);
+  CustomMemorial entry{};
+  bool found = false;
+  // Newest first: a match is almost always near the end.
+  for (size_t i = count; i-- > 0 && !found;) {
+    if (!file.seekSet(i * sizeof(CustomMemorial)) ||
+        file.read(&entry, sizeof(entry)) != static_cast<int>(sizeof(entry))) {
+      LOG_ERR(TAG, "Could not read %s", CUSTOM_MEMORIALS_PATH);
+      break;
+    }
+    found = entry.endTime == record.endTime && entry.kind == static_cast<uint8_t>(record.kind);
+  }
+  file.close();
+  if (!found) return false;
+  out = entry.pet;
+  terminate(out);
   return true;
 }
 

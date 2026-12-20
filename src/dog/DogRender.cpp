@@ -2,6 +2,7 @@
 
 #include <GfxRenderer.h>
 
+#include "DogCustomPets.h"
 #include "DogEngine.h"
 
 namespace dog::render {
@@ -111,13 +112,17 @@ void drawScene(const GfxRenderer& renderer, const DogState& state, const int x, 
   const Item comfort = state.equipped[static_cast<uint8_t>(Slot::Comfort)];
   if (isRealItem(comfort)) drawSprite(renderer, *itemSprite(comfort), x, y, scale);
 
-  // 2. Dog.
+  // 2. Dog. A drop-in pet draws its own card art (a husky until that has loaded),
+  // and has no anchor points, so it wears nothing.
   const int dogX = x + kDogX * scale;
-  drawSprite(renderer, *sprites::kDogTable[dogIndex], dogX, y, scale);
+  const bool custom = state.breed == Breed::Custom;
+  if (!custom || !custom::drawCard(renderer, state, dogX, y, scale)) {
+    drawSprite(renderer, *sprites::kDogTable[dogIndex], dogX, y, scale);
+  }
 
   // 3. Wearable, placed by the dog's anchor points.
   const Item wear = state.equipped[static_cast<uint8_t>(Slot::Wearable)];
-  if (isRealItem(wear)) {
+  if (isRealItem(wear) && !custom) {
     const sprites::Sprite& sprite = *wearableSprite(wear, stage);
     const sprites::DogAnchors& a = sprites::kDogAnchorTable[dogIndex];
     int ax = a.neckX;

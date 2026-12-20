@@ -6,6 +6,7 @@
 #include <cstdio>
 
 #include "DogCompanion.h"
+#include "DogEngine.h"
 #include "DogNames.h"
 #include "DogRender.h"
 #include "DogStore.h"
@@ -122,7 +123,7 @@ void drawCard(const GfxRenderer& renderer, const int x, const int y, const int w
   renderer.drawRect(artX - 1, artY - 1, artW + 2, artH + 2, true);
 
   // Name, then mood (or an alert pill in its place).
-  renderer.drawText(UI_12_FONT_ID, colX, ty, dogName(s.nameIndex), true, EpdFontFamily::BOLD);
+  renderer.drawText(UI_12_FONT_ID, colX, ty, petName(s), true, EpdFontFamily::BOLD);
   ty += renderer.getLineHeight(UI_12_FONT_ID) + 2;
   const uint32_t left = secondsUntilDeath(s);
   if (left > 0 && !s.sitter) {

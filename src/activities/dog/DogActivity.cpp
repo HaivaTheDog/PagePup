@@ -53,6 +53,8 @@ const char* breedName(const dog::Breed breed) {
       return tr(STR_DOG_BREED_PET_ROCK);
     case dog::Breed::Hedgehog:
       return tr(STR_DOG_BREED_HEDGEHOG);
+    case dog::Breed::Custom:
+      return tr(STR_DOG_BREED_CUSTOM);
   }
   return tr(STR_DOG_BREED_HUSKY);
 }
@@ -72,8 +74,16 @@ const char* stageName(const dog::Breed breed, const dog::Stage stage) {
 }
 
 // "Puppy Husky", "Senior Chameleon", or just "Pet Rock" (rocks don't age visibly).
-void describe(const dog::Breed breed, const dog::Stage stage, char* buf, const size_t size) {
-  if (dog::isPetRock(breed)) {
+// A drop-in pet uses its own words: "Kitten", "Senior Cat".
+void describe(const dog::Breed breed, const dog::Stage stage, char* buf, const size_t size,
+              const dog::CustomPet* custom = nullptr) {
+  if (breed == dog::Breed::Custom && custom && custom->species[0]) {
+    if (stage == dog::Stage::Puppy && custom->young[0]) {
+      snprintf(buf, size, "%s", custom->young);
+    } else {
+      snprintf(buf, size, "%s %s", stageName(breed, stage), custom->species);
+    }
+  } else if (dog::isPetRock(breed)) {
     snprintf(buf, size, "%s", breedName(breed));
   } else {
     snprintf(buf, size, "%s %s", stageName(breed, stage), breedName(breed));
@@ -165,7 +175,7 @@ void DogActivity::onEnter() {
   dog::MemorialRecord death{};
   if (dog::app::takeDeathAnnouncement(death)) {
     char text[sizeof(notice)];
-    snprintf(text, sizeof(text), tr(STR_DOG_DIED_FORMAT), dog::dogName(death.nameIndex),
+    snprintf(text, sizeof(text), tr(STR_DOG_DIED_FORMAT), dog::memorialName(death, state()),
              static_cast<unsigned>(death.daysLived));
     showNotice(text);
   } else if (!state().hasDog) {
@@ -225,7 +235,7 @@ int DogActivity::rowCount() const {
       return mainRows(rows);
     }
     case Mode::Adopt:
-      return 4;  // Adopt, New Name, Cemetery, Farmhouse
+      return customCount > 0 ? 5 : 4;  // Adopt, [Another Pet], New Name, Cemetery, Farmhouse
     case Mode::Shelf:
       return dog::kAchievementCount;
     case Mode::Backpack:
@@ -256,9 +266,33 @@ void DogActivity::enterMode(const Mode next) {
 }
 
 void DogActivity::startAdoption() {
-  adoptBreed = dog::app::nextAdoptionBreed();
+  rolledBreed = dog::app::nextAdoptionBreed();
+  adoptBreed = rolledBreed;
   adoptName = dog::rollName(adoptBreed, dog::app::random32());
+  adoptChoice = -1;
+  // A pet that is earned (the rock, the hedgehog) comes as it is; otherwise any
+  // drop-in pets on the SD card can be picked instead.
+  const bool earned = dog::isPetRock(rolledBreed) || dog::isHedgehog(rolledBreed);
+  customCount = earned ? 0 : dog::custom::listPets(customPets, dog::custom::kMaxPets);
   enterMode(Mode::Adopt);
+}
+
+const dog::CustomPet* DogActivity::adoptCustom() const {
+  return adoptChoice >= 0 && adoptChoice < customCount ? &customPets[adoptChoice] : nullptr;
+}
+
+DogActivity::AdoptRow DogActivity::adoptRow(int index) const {
+  // The "Choose Another Pet" row only shows when there is another pet to choose.
+  if (customCount == 0 && index >= 1) ++index;
+  return index >= 0 && index <= static_cast<int>(AdoptRow::Farmhouse) ? static_cast<AdoptRow>(index)
+                                                                       : AdoptRow::Farmhouse;
+}
+
+void DogActivity::chooseNextPet() {
+  // The rolled pet, then each drop-in pet, then round again.
+  adoptChoice = static_cast<int8_t>(adoptChoice + 1 >= customCount ? -1 : adoptChoice + 1);
+  adoptBreed = adoptChoice >= 0 ? dog::Breed::Custom : rolledBreed;
+  adoptName = dog::rollName(adoptBreed, dog::app::random32());
 }
 
 void DogActivity::showNotice(const char* text, const bool retired) {
@@ -273,7 +307,7 @@ void DogActivity::refreshAfterTick() {
   DOG_STORE.appendMemorial(out.record);
   dog::app::commit();
   char text[sizeof(notice)];
-  snprintf(text, sizeof(text), tr(STR_DOG_DIED_FORMAT), dog::dogName(out.record.nameIndex),
+  snprintf(text, sizeof(text), tr(STR_DOG_DIED_FORMAT), dog::memorialName(out.record, state()),
            static_cast<unsigned>(out.record.daysLived));
   showNotice(text);
 }
@@ -285,6 +319,7 @@ void DogActivity::loadMemorialPage() {
   memorialPageCount = 0;
   for (int i = 0; i < kMemorialPage && pageTop + i < memorialCount; ++i) {
     if (!DOG_STORE.readMemorial(memorialKind, static_cast<uint16_t>(pageTop + i), memorialPage[i])) break;
+    DOG_STORE.readCustomMemorial(memorialPage[i], memorialCustom[i]);
     ++memorialPageCount;
   }
 }
@@ -293,12 +328,19 @@ bool DogActivity::sceneTarget(SceneTarget& out) const {
   // The adopt screen previews the candidate puppy; the main screen shows the dog.
   out.night = dog::app::isNight();
   out.room = mode != Mode::Adopt && state().hasDog && state().sitter;
+  out.customId = nullptr;
+  uint8_t customKey = 0x3F;  // the adopted pet; adopt previews use their list index
   if (mode == Mode::Adopt) {
     out.breed = adoptBreed;
     out.stage = dog::Stage::Puppy;
     out.pose = dog::Pose::Stand;
+    if (const dog::CustomPet* pet = adoptCustom()) {
+      out.customId = pet->id;
+      customKey = static_cast<uint8_t>(adoptChoice);
+    }
   } else if (state().hasDog) {
     out.breed = state().breed;
+    if (out.breed == dog::Breed::Custom) out.customId = state().custom.id;
     out.stage = dog::stageOf(state());
     out.pose = dog::choosePose(state(), out.night, justCaredFor, dog::app::now());
   } else {
@@ -306,6 +348,10 @@ bool DogActivity::sceneTarget(SceneTarget& out) const {
   }
   out.key = static_cast<uint16_t>(static_cast<uint8_t>(out.breed) << 8 | static_cast<uint8_t>(out.stage) << 5 |
                                   static_cast<uint8_t>(out.pose) << 1 | (out.night ? 1 : 0));
+  if (out.customId) {
+    out.key = static_cast<uint16_t>(0x4000 | (customKey & 0x3F) << 8 | static_cast<uint8_t>(out.stage) << 5 |
+                                    static_cast<uint8_t>(out.pose) << 1 | (out.night ? 1 : 0));
+  }
   if (out.room) out.key = static_cast<uint16_t>(0x8000 | (out.night ? 1 : 0));
   return true;
 }
@@ -321,6 +367,8 @@ void DogActivity::updateScene() {
   sceneKey = t.key;
   if (t.room) {
     scene.loadRoom(t.night);
+  } else if (t.customId) {
+    scene.loadCustom(t.customId, t.stage, t.pose, t.night);
   } else {
     scene.load(t.breed, t.stage, t.pose, t.night);
   }
@@ -419,6 +467,7 @@ void DogActivity::activate() {
       goBack();
       return;
   }
+  updateScene();  // the action may have changed the pet on screen (adopting, choosing another)
   lock.unlock();
   requestUpdate();
 }
@@ -437,7 +486,7 @@ void DogActivity::activateMain() {
     if (result == dog::CareResult::Cooldown) {
       const uint32_t since = now - state().lastPetTime;
       const uint32_t left = since < dog::kPetCooldownSeconds ? dog::kPetCooldownSeconds - since : 0;
-      snprintf(statusBuf, sizeof(statusBuf), tr(STR_DOG_MSG_COOLDOWN_FORMAT), dog::dogName(state().nameIndex),
+      snprintf(statusBuf, sizeof(statusBuf), tr(STR_DOG_MSG_COOLDOWN_FORMAT), dog::petName(state()),
                static_cast<unsigned>((left + 59) / 60));
       status = statusBuf;
     }
@@ -499,7 +548,7 @@ void DogActivity::activateMain() {
       dog::app::commit();
       char text[sizeof(notice)];
       snprintf(text, sizeof(text), rock ? tr(STR_DOG_RELEASED_FORMAT) : tr(STR_DOG_RETIRED_FORMAT),
-               dog::dogName(record.nameIndex));
+               dog::memorialName(record, state()));
       showNotice(text, true);
       break;
     }
@@ -507,9 +556,9 @@ void DogActivity::activateMain() {
 }
 
 void DogActivity::activateAdopt() {
-  switch (selected) {
-    case 0:
-      dog::adopt(state(), adoptBreed, adoptName, dog::app::now());
+  switch (adoptRow(selected)) {
+    case AdoptRow::Adopt:
+      dog::adopt(state(), adoptBreed, adoptName, dog::app::now(), adoptCustom());
       dog::app::commit();
       enterMode(Mode::Main);
       // The chameleon passes as a dog until it comes home.
@@ -519,14 +568,17 @@ void DogActivity::activateAdopt() {
         status = statusBuf;
       }
       break;
-    case 1:
+    case AdoptRow::Pet:
+      chooseNextPet();
+      break;
+    case AdoptRow::Name:
       adoptName = dog::rerollName(adoptBreed, adoptName, dog::app::random32());
       break;
-    case 2:
+    case AdoptRow::Cemetery:
       memorialKind = dog::MemorialKind::Deceased;
       enterMode(Mode::Memorial);
       break;
-    case 3:
+    case AdoptRow::Farmhouse:
       memorialKind = dog::MemorialKind::Retired;
       enterMode(Mode::Memorial);
       break;
@@ -590,7 +642,7 @@ const char* DogActivity::headerTitle() const {
     case Mode::Notice:
       break;
   }
-  return state().hasDog ? dog::dogName(state().nameIndex) : tr(STR_DOG_COMPANION);
+  return state().hasDog ? dog::petName(state()) : tr(STR_DOG_COMPANION);
 }
 
 void DogActivity::rowLabel(const int index, char* buf, const size_t size) const {
@@ -637,9 +689,11 @@ void DogActivity::rowLabel(const int index, char* buf, const size_t size) const 
       return;
     }
     case Mode::Adopt: {
-      static const StrId kAdoptRows[] = {StrId::STR_DOG_ADOPT, StrId::STR_DOG_REROLL_NAME, StrId::STR_DOG_CEMETERY,
-                                         StrId::STR_DOG_FARMHOUSE};
-      if (index < 4) snprintf(buf, size, "%s", I18n::getInstance().get(kAdoptRows[index]));
+      static const StrId kAdoptRows[] = {StrId::STR_DOG_ADOPT, StrId::STR_DOG_CHOOSE_PET, StrId::STR_DOG_REROLL_NAME,
+                                         StrId::STR_DOG_CEMETERY, StrId::STR_DOG_FARMHOUSE};
+      if (index < rowCount()) {
+        snprintf(buf, size, "%s", I18n::getInstance().get(kAdoptRows[static_cast<int>(adoptRow(index))]));
+      }
       return;
     }
     case Mode::Shelf:
@@ -671,9 +725,10 @@ void DogActivity::rowLabel(const int index, char* buf, const size_t size) const 
       const int slot = index - memorialPageTop;
       if (memorialPageTop < 0 || slot < 0 || slot >= memorialPageCount) return;
       const dog::MemorialRecord& r = memorialPage[slot];
+      const dog::CustomPet& pet = memorialCustom[slot];
       char kind[48];
-      describe(r.breed, r.finalStage, kind, sizeof(kind));
-      snprintf(buf, size, tr(STR_DOG_MEMORIAL_FORMAT), dog::dogName(r.nameIndex), kind,
+      describe(r.breed, r.finalStage, kind, sizeof(kind), &pet);
+      snprintf(buf, size, tr(STR_DOG_MEMORIAL_FORMAT), pet.name[0] ? pet.name : dog::dogName(r.nameIndex), kind,
                static_cast<unsigned>(r.daysLived), static_cast<unsigned long>(r.totalPages));
       return;
     }
@@ -731,7 +786,7 @@ int DogActivity::drawDogPanel(int y) const {
   const int lineHeight = renderer.getLineHeight(UI_10_FONT_ID);
   char line[160];
   char kind[48];
-  describe(s.breed, dog::stageOf(s), kind, sizeof(kind));
+  describe(s.breed, dog::stageOf(s), kind, sizeof(kind), &s.custom);
   snprintf(line, sizeof(line), "%s  -  %s", kind, s.sitter ? tr(STR_DOG_WITH_SITTER) : moodName(dog::moodOf(s)));
   renderer.drawCenteredText(UI_10_FONT_ID, y, line);
   y += lineHeight + 4;
@@ -756,16 +811,16 @@ int DogActivity::drawDogPanel(int y) const {
 int DogActivity::drawAdoptPanel(int y) const {
   // Show the candidate puppy on its own, without inventory.
   dog::DogState preview{};
-  dog::adopt(preview, adoptBreed, adoptName, 1);
+  dog::adopt(preview, adoptBreed, adoptName, 1, adoptCustom());
   y = drawSceneArt(preview, y) + 8;
   const int lineHeight = renderer.getLineHeight(UI_10_FONT_ID);
-  renderer.drawCenteredText(UI_12_FONT_ID, y, dog::dogName(adoptName), true, EpdFontFamily::BOLD);
+  renderer.drawCenteredText(UI_12_FONT_ID, y, dog::petName(preview), true, EpdFontFamily::BOLD);
   y += renderer.getLineHeight(UI_12_FONT_ID) + 4;
   char line[96];
   if (adoptBreed == dog::Breed::Chameleon) {
     snprintf(line, sizeof(line), "%s", tr(STR_DOG_ADOPT_CHAMELEON_KIND));
   } else {
-    describe(adoptBreed, dog::Stage::Puppy, line, sizeof(line));
+    describe(adoptBreed, dog::Stage::Puppy, line, sizeof(line), adoptCustom());
   }
   renderer.drawCenteredText(UI_10_FONT_ID, y, line);
   y += lineHeight + 4;
@@ -833,7 +888,7 @@ void DogActivity::drawShelf(const int x, int y, const int width) const {
   y += lineHeight + 4;
   char line[96];
   if (earned && s.hasDog) {
-    snprintf(line, sizeof(line), tr(STR_DOG_SHELF_EARNED_FORMAT), dog::dogName(s.nameIndex));
+    snprintf(line, sizeof(line), tr(STR_DOG_SHELF_EARNED_FORMAT), dog::petName(s));
   } else if (shadow) {
     snprintf(line, sizeof(line), "%s", tr(STR_DOG_SHELF_SHADOW));
   } else {

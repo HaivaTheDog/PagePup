@@ -104,7 +104,8 @@ CrossInk 2.1.0".
 | Path | What it is |
 | --- | --- |
 | `pagepup-tuning.yaml` | Every game number |
-| `website/` | The download website |
+| `website/` | The download website; `make-a-pet.html` is the Pet Maker |
+| `website/maker/` | The rooms the Pet Maker draws pets into (made from `assets/dog/pack/`) |
 | `.github/workflows/release.yml` | Builds and publishes a release |
 | `.github/workflows/pages.yml` | Publishes the website |
 | `.github/workflows/ci.yml` | Checks each change: pet tests and an X3 build |
@@ -114,6 +115,8 @@ CrossInk 2.1.0".
 | `src/activities/dog/` | The PagePup screens |
 | `assets/dog/` | All pet art (CC BY-SA 4.0, see `assets/dog/LICENSE.md`) |
 | `scripts/dog_art/compose_scenes.py` | Builds the SD-card art pack from `assets/dog/pack/` |
+| `scripts/dog_art/make_pet.py` | The Pet Maker as a script, for drop-in pets |
+| `docs/make-a-pet.md` | The guide for people making their own pets |
 | `scripts/gen_pagepup_tuning.py` | Checks `pagepup-tuning.yaml` and turns it into code |
 | `test/dog_engine/`, `test/dog_store/` | Tests for the pet rules and save files |
 | `docs/dog-companion.md` | The full design notes: every rule and why |
@@ -125,8 +128,12 @@ CrossInk 2.1.0".
   workflow. "Check for Updates" on the reader only ever installs PagePup
   releases from this repository, never plain CrossInk.
 - **Save files.** Pets are saved in `/.crosspoint/dog_*.bin` on the SD card. The
-  format is versioned (now 7) and every older version still loads; see
+  format is versioned (now 8) and every older version still loads; see
   `docs/file-formats.md` before changing what's saved.
+- **Pets other people make.** Drop-in pets need nothing from you: people make
+  them with the Pet Maker and share the folder. If you change the room art in
+  `assets/dog/pack/`, re-export the Pet Maker rooms too (see `docs/make-a-pet.md`,
+  "For the maintainer"), or new pets will sit in the old room.
 - **Surprises.** The rare pets (and how to get them) are kept out of the README
   and website on purpose. They're documented in `docs/dog-companion.md`.
 - **Words on screen.** Change text in `lib/I18n/translations/english.yaml`.

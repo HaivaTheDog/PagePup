@@ -2380,10 +2380,45 @@ a build with another rate rescales hunger and happiness on load. Version 2 to 6
 files (the shorter size) are still read with their fixed rates (v2 50, v3 100,
 v4 to v6 150 points a day).
 
+Version 8 appends `custom` (`dog::CustomPet`, 60 bytes: `id[12]`, `species[16]`,
+`young[16]`, `name[16]`, each NUL-terminated) after `secondsPerPoint`. It is set
+while `breed` is `Custom` (8): the folder of a drop-in pet and the words from its
+`pet.txt`. It is kept after the pet leaves until the next adoption, so the
+goodbye notice can name it. Version 7 files (60 bytes shorter) load with it empty.
+A `Custom` breed with an empty `id` loads as a Husky.
+
 `/.crosspoint/dog_cemetery.bin` (dogs that died) and
 `/.crosspoint/dog_retired.bin` (the Farmhouse) are append-only arrays of 16-byte
 `dog::MemorialRecord` values, oldest first. An append first trims a torn
 trailing record so records stay aligned.
+
+`/.crosspoint/dog_custom_memorials.bin` is an append-only array of 68-byte
+records, one per `Custom` memorial: `endTime` (`uint32_t` LE), `kind` (`uint8_t`),
+3 reserved bytes, then the pet's `dog::CustomPet`. A memorial finds its record by
+`kind` and `endTime`; without one it shows the plain name list entry and "Pet".
+
+## Drop-in pets
+
+Anyone can add a pet without a firmware change. `website/make-a-pet.html` (the
+Pet Maker) and `scripts/dog_art/make_pet.py` both write this folder:
+
+```
+/dog/pets/<id>/pet.txt                         species=Cat / young=Kitten / name=Mochi
+/dog/pets/<id>/<stage>_<pose>_<day|night>.bmp  scenes, same format as the scene pack
+/dog/pets/<id>/card_<stage>.bmp                Home card art: 1-bit 64x64 BMP
+```
+
+- `<id>`: 1 to 11 of `A-Z a-z 0-9 _ -`, not starting with a dot. Other folders are ignored.
+- `pet.txt`: `key=value` lines, `#` comments, at most 256 bytes read. `species` is
+  required in spirit (it falls back to the folder name); `young` names the baby
+  stage; `name` fixes the pet's name. Values are cut to 15 bytes.
+- Only one scene is needed. `SceneBuffer::loadCustom` tries this stage, then
+  adult, puppy, senior; in each, the pose, then stand, sit, happy, sad, sleep; for
+  each, the time of day, then day. Card art tries this stage, then adult, puppy,
+  senior. Without card art the Home card shows the built-in husky.
+- The adopt screen lists up to 16 pets (`dog::custom::kMaxPets`) in folder order,
+  read on the main loop when it opens. Earned pets (the rock, the hedgehog) are
+  never swapped for a drop-in pet.
 
 ## Dog scene pack
 

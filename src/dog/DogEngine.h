@@ -15,7 +15,13 @@ namespace dog {
 
 // Starts a new dog. Inventory and ledgers are kept (death already wiped the
 // inventory; retirement intentionally keeps it).
-void adopt(DogState& s, Breed breed, uint8_t nameIndex, uint32_t now);
+// For Breed::Custom pass the pet's details; any other breed clears them.
+void adopt(DogState& s, Breed breed, uint8_t nameIndex, uint32_t now, const CustomPet* custom = nullptr);
+// The pet's name: a custom pet's fixed name, else the name list entry.
+const char* petName(const DogState& s);
+// A memorial's name. A custom pet's fixed name is only known while `s.custom`
+// still describes it (until the next adoption); otherwise the list entry.
+const char* memorialName(const MemorialRecord& r, const DogState& s);
 // A dog breed, or a chameleon one time in kChameleonOdds.
 Breed rollBreed(uint32_t roll);
 // True when the newest kPetRockDeaths cemetery entries are all newer than the

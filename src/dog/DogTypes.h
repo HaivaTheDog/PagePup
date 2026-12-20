@@ -19,8 +19,9 @@ enum class Breed : uint8_t {
   Chameleon = 5,  // rare adoption roll
   PetRock = 6,    // given after kPetRockDeaths deaths in a row
   Hedgehog = 7,   // given after a pet earns every achievement
+  Custom = 8,     // a drop-in pet from /dog/pets/<id>/ on the SD card (DogState::custom says which)
 };
-constexpr uint8_t kBreedCount = 8;
+constexpr uint8_t kBreedCount = 9;
 // Breeds an ordinary adoption picks from (the dogs).
 constexpr uint8_t kDogBreedCount = 5;
 // An adoption roll is a chameleon one time in this many.

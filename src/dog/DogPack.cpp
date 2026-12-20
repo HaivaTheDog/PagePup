@@ -8,6 +8,8 @@
 #include <cstdio>
 #include <cstring>
 
+#include "DogCustomPets.h"
+
 namespace dog::pack {
 namespace {
 
@@ -17,7 +19,7 @@ constexpr size_t kBufferBytes = kRowBytes * kHeight;
 static_assert(kWidth % 32 == 0, "rows must need no BMP padding");
 
 static const char* const kPetNames[kBreedCount] = {
-    "husky", "newfoundland", "dalmatian", "corgi", "golden_retriever", "chameleon", "pet_rock", "hedgehog",
+    "husky", "newfoundland", "dalmatian", "corgi", "golden_retriever", "chameleon", "pet_rock", "hedgehog", "custom",
 };
 static const char* const kStageNames[] = {"puppy", "adult", "senior"};
 static const char* const kPoseNames[kPoseCount] = {"stand", "sit", "happy", "sad", "sleep"};
@@ -50,7 +52,7 @@ bool SceneBuffer::load(const Breed breed, const Stage stage, const Pose pose, co
   if (!pixels_) return false;
   const auto breedIdx = static_cast<uint8_t>(breed);
   const auto stageIdx = static_cast<uint8_t>(stage);
-  if (breedIdx >= kBreedCount || stageIdx >= 3) return false;
+  if (breedIdx >= kBreedCount || breed == Breed::Custom || stageIdx >= 3) return false;
 
   const Pose tries[2] = {pose, Pose::Stand};
   for (const Pose p : tries) {
@@ -58,6 +60,31 @@ bool SceneBuffer::load(const Breed breed, const Stage stage, const Pose pose, co
     snprintf(path, sizeof(path), "/dog/%s_%s_%s_%s.bmp", kPetNames[breedIdx], kStageNames[stageIdx],
              kPoseNames[static_cast<uint8_t>(p)], night ? "night" : "day");
     if (loadPath(path)) return true;
+  }
+  loaded_ = false;
+  path_[0] = '\0';
+  return false;
+}
+
+bool SceneBuffer::loadCustom(const char* id, const Stage stage, const Pose pose, const bool night) {
+  if (!pixels_ || !id || !id[0]) return false;
+  const auto stageIdx = static_cast<uint8_t>(stage);
+  if (stageIdx >= 3) return false;
+  // The closest art that exists: this stage, then grown-up, puppy, senior; the
+  // pose, then standing, then any pose; night, then day. One image is enough
+  // for a whole pet.
+  const uint8_t stages[4] = {stageIdx, 1, 0, 2};
+  const Pose poses[6] = {pose, Pose::Stand, Pose::Sit, Pose::Happy, Pose::Sad, Pose::Sleep};
+  const bool times[2] = {night, false};
+  for (const uint8_t st : stages) {
+    for (const Pose p : poses) {
+      for (const bool n : times) {
+        char path[sizeof(path_)];
+        snprintf(path, sizeof(path), "%s/%s/%s_%s_%s.bmp", custom::kRoot, id, kStageNames[st],
+                 kPoseNames[static_cast<uint8_t>(p)], n ? "night" : "day");
+        if (loadPath(path)) return true;
+      }
+    }
   }
   loaded_ = false;
   path_[0] = '\0';
@@ -81,7 +108,9 @@ bool SceneBuffer::loadPath(const char* path) {
   return true;
 }
 
-bool SceneBuffer::loadFile(const char* path) {
+bool SceneBuffer::loadFile(const char* path) { return readMonoBmp(path, kWidth, kHeight, pixels_.get()); }
+
+bool readMonoBmp(const char* path, const int width, const int height, uint8_t* dst) {
   if (!Storage.exists(path)) return false;
   HalFile file;
   if (!Storage.openFileForRead(TAG, path, file)) return false;
@@ -95,13 +124,14 @@ bool SceneBuffer::loadFile(const char* path) {
   }
   const uint32_t dataOffset = le32(header + 10);
   const uint32_t headerSize = le32(header + 14);
-  const auto width = static_cast<int32_t>(le32(header + 18));
-  const auto height = static_cast<int32_t>(le32(header + 22));
+  const auto fileWidth = static_cast<int32_t>(le32(header + 18));
+  const auto fileHeight = static_cast<int32_t>(le32(header + 22));
   const uint16_t bpp = le16(header + 28);
   const uint32_t compression = le32(header + 30);
-  const bool topDown = height < 0;
-  if (headerSize < 40 || width != kWidth || (topDown ? -height : height) != kHeight || bpp != 1 || compression != 0) {
-    LOG_ERR(TAG, "%s must be an uncompressed 1-bit %dx%d BMP", path, kWidth, kHeight);
+  const bool topDown = fileHeight < 0;
+  if (headerSize < 40 || fileWidth != width || (topDown ? -fileHeight : fileHeight) != height || bpp != 1 ||
+      compression != 0) {
+    LOG_ERR(TAG, "%s must be an uncompressed 1-bit %dx%d BMP", path, width, height);
     file.close();
     return false;
   }
@@ -115,21 +145,26 @@ bool SceneBuffer::loadFile(const char* path) {
   const auto luma = [](const uint8_t* bgr) { return bgr[0] + 2 * bgr[1] + bgr[2]; };
   const bool invert = luma(palette) < luma(palette + 4);  // index 0 is the dark one
 
+  const size_t rowBytes = static_cast<size_t>(width) / 8;
+  const size_t stride = (rowBytes + 3) & ~static_cast<size_t>(3);  // BMP rows are padded to 4 bytes
   if (!file.seek(dataOffset)) {
     LOG_ERR(TAG, "%s: bad pixel offset", path);
     file.close();
     return false;
   }
-  for (int row = 0; row < kHeight; ++row) {
-    const int y = topDown ? row : kHeight - 1 - row;
-    uint8_t* dst = pixels_.get() + y * kRowBytes;
-    if (file.read(dst, kRowBytes) != static_cast<int>(kRowBytes)) {
+  uint8_t pad[3];
+  const size_t padBytes = stride - rowBytes;
+  for (int row = 0; row < height; ++row) {
+    const int y = topDown ? row : height - 1 - row;
+    uint8_t* out = dst + y * rowBytes;
+    if (file.read(out, rowBytes) != static_cast<int>(rowBytes) ||
+        (padBytes && file.read(pad, padBytes) != static_cast<int>(padBytes))) {
       LOG_ERR(TAG, "Short read of %s", path);
       file.close();
       return false;
     }
     if (invert) {
-      for (size_t i = 0; i < kRowBytes; ++i) dst[i] = static_cast<uint8_t>(~dst[i]);
+      for (size_t i = 0; i < rowBytes; ++i) out[i] = static_cast<uint8_t>(~out[i]);
     }
   }
   file.close();

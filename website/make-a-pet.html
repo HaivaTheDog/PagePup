@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Make your own PagePup pet</title>
+  <meta name="description" content="Draw a pet, turn it into a PagePup pet in your browser, and adopt it on your e-reader.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="hero small">
+    <div class="wrap">
+      <p class="eyebrow"><a href="./">PagePup</a></p>
+      <h1>Make your own pet</h1>
+      <p class="lede">Draw a cat, a dragon, your own dog. This page turns your drawings into a pet you can adopt on your e-reader. Everything happens in your browser; nothing is uploaded.</p>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section>
+      <h2>1. Draw it</h2>
+      <p>Draw your pet as a small picture, about <strong>40 to 60 pixels</strong> tall (bigger drawings are shrunk), in black on a transparent background (a white background is fine too: tick the box below).
+        Any pixel-art app works, for example Piskel, Aseprite or Pixilart. The screen is black and white, so bold outlines read best.</p>
+      <p>One drawing is enough: a <strong>grown-up, standing</strong> picture. Add more whenever you like: missing poses use the standing one, missing ages use the closest one you drew.</p>
+    </section>
+
+    <section>
+      <h2>2. Name it</h2>
+      <div class="form">
+        <label>What is it? <input id="species" maxlength="15" placeholder="Cat" required></label>
+        <label>What is a baby called? <span class="muted">(optional)</span> <input id="young" maxlength="15" placeholder="Kitten"></label>
+        <label>Always the same name? <span class="muted">(optional; leave empty for a random name)</span> <input id="petname" maxlength="15" placeholder="Mochi"></label>
+        <label class="check"><input type="checkbox" id="whitebg"> My drawings have a white background</label>
+      </div>
+    </section>
+
+    <section>
+      <h2>3. Add your drawings</h2>
+      <p>Click a box to pick a PNG. Start with <strong>Grown-up · Standing</strong>. <button type="button" class="linkish" id="example">Try it with an example</button></p>
+      <div class="art-grid" id="grid"></div>
+    </section>
+
+    <section>
+      <h2>4. Check it</h2>
+      <p class="muted">This is how your pet looks on the e-reader (day and night).</p>
+      <div class="previews">
+        <canvas id="preview-day" width="480" height="288"></canvas>
+        <canvas id="preview-night" width="480" height="288"></canvas>
+      </div>
+      <p id="message" class="note" hidden></p>
+    </section>
+
+    <section>
+      <h2>5. Put it on your e-reader</h2>
+      <p><button type="button" class="button" id="download" disabled>Download my pet</button></p>
+      <ol class="steps plain">
+        <li>Unzip the download. It holds a <code>dog</code> folder.</li>
+        <li>Copy that <code>dog</code> folder to the top of the e-reader's SD card. It goes next to the art pack already there: your pet lands in <code>dog/pets/</code>.</li>
+        <li>Next time you adopt, choose <strong>Choose Another Pet</strong> until yours shows up.</li>
+      </ol>
+      <p class="muted">Works with every PagePup release. Want to share your pet? Send the zip to a friend: they copy it the same way.</p>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <p><a href="./">Back to PagePup</a>. Your drawings stay yours. The room your pet sits in is PagePup art by HaivaTheDog under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</p>
+    </div>
+  </footer>
+
+  <script>
+  (function () {
+    'use strict';
+    // Matches scripts/dog_art/compose_scenes.py and make_pet.py.
+    var ROOM_W = 240, ROOM_H = 144, SCALE = 2, STAGE_X = 120, STAGE_Y = 131, HALO = 2, MAX_ART = 64, CARD = 64;
+    var STAGES = [['puppy', 'Baby'], ['adult', 'Grown-up'], ['senior', 'Senior']];
+    var POSES = [['stand', 'Standing'], ['sit', 'Sitting'], ['happy', 'Happy'], ['sad', 'Sad'], ['sleep', 'Sleeping']];
+    var drawings = {};  // "adult_stand" -> HTMLImageElement
+    var rooms = {};     // "day"/"night" -> {w, h, px: Uint8Array of 0 white / 1 black}
+
+    // ---- Pixels: each grid is {w, h, px} with 0 = transparent, 1 = black, 2 = white.
+    function loadImage(src) {
+      return new Promise(function (ok, fail) {
+        var img = new Image();
+        img.onload = function () { ok(img); };
+        img.onerror = fail;
+        img.src = src;
+      });
+    }
+
+    function readPixels(img, w, h) {
+      var c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      var g = c.getContext('2d');
+      g.imageSmoothingEnabled = w !== img.naturalWidth || h !== img.naturalHeight;
+      g.drawImage(img, 0, 0, w, h);
+      return g.getImageData(0, 0, w, h).data;
+    }
+
+    function toGrid(rgba, w, h, whiteBackground) {
+      var px = new Uint8Array(w * h);
+      for (var i = 0; i < w * h; i++) {
+        var a = rgba[i * 4 + 3], v = (rgba[i * 4] + rgba[i * 4 + 1] + rgba[i * 4 + 2]) / 3;
+        px[i] = a < 128 ? 0 : (v < 128 ? 1 : 2);
+      }
+      if (whiteBackground) {
+        // White connected to the border is background.
+        var stack = [];
+        for (var x = 0; x < w; x++) stack.push([x, 0], [x, h - 1]);
+        for (var y = 0; y < h; y++) stack.push([0, y], [w - 1, y]);
+        var seen = new Uint8Array(w * h);
+        while (stack.length) {
+          var p = stack.pop(), px0 = p[0], py0 = p[1];
+          if (px0 < 0 || py0 < 0 || px0 >= w || py0 >= h) continue;
+          var k = py0 * w + px0;
+          if (seen[k]) continue;
+          seen[k] = 1;
+          var r = rgba[k * 4], gg = rgba[k * 4 + 1], b = rgba[k * 4 + 2];
+          if (px[k] === 0 || (r + gg + b) / 3 >= 200) {
+            px[k] = 0;
+            stack.push([px0 + 1, py0], [px0 - 1, py0], [px0, py0 + 1], [px0, py0 - 1]);
+          }
+        }
+      }
+      return { w: w, h: h, px: px };
+    }
+
+    function crop(grid) {
+      var x0 = grid.w, y0 = grid.h, x1 = -1, y1 = -1;
+      for (var y = 0; y < grid.h; y++) for (var x = 0; x < grid.w; x++) {
+        if (grid.px[y * grid.w + x]) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+      }
+      if (x1 < 0) return null;
+      var out = { w: x1 - x0 + 1, h: y1 - y0 + 1 };
+      out.px = new Uint8Array(out.w * out.h);
+      for (var yy = 0; yy < out.h; yy++) for (var xx = 0; xx < out.w; xx++) out.px[yy * out.w + xx] = grid.px[(yy + y0) * grid.w + xx + x0];
+      return out;
+    }
+
+    // The drawing, cropped and shrunk to fit MAX_ART room pixels.
+    function petGrid(img, whiteBackground) {
+      var full = crop(toGrid(readPixels(img, img.naturalWidth, img.naturalHeight), img.naturalWidth, img.naturalHeight, whiteBackground));
+      if (!full) return null;
+      if (Math.max(full.w, full.h) <= MAX_ART) return full;
+      // Shrink: redraw the cleaned drawing smaller with smoothing, then snap back to 3 colours.
+      var c = document.createElement('canvas');
+      c.width = full.w; c.height = full.h;
+      var g = c.getContext('2d'), data = g.createImageData(full.w, full.h);
+      for (var i = 0; i < full.px.length; i++) {
+        var v = full.px[i] === 1 ? 0 : 255;
+        data.data[i * 4] = data.data[i * 4 + 1] = data.data[i * 4 + 2] = v;
+        data.data[i * 4 + 3] = full.px[i] ? 255 : 0;
+      }
+      g.putImageData(data, 0, 0);
+      var s = MAX_ART / Math.max(full.w, full.h);
+      var w = Math.max(1, Math.round(full.w * s)), h = Math.max(1, Math.round(full.h * s));
+      var small = document.createElement('canvas');
+      small.width = w; small.height = h;
+      var sg = small.getContext('2d');
+      sg.imageSmoothingQuality = 'high';
+      sg.drawImage(c, 0, 0, w, h);
+      return crop(toGrid(sg.getImageData(0, 0, w, h).data, w, h, false));
+    }
+
+    // White pixels on the silhouette's edge turn black, so the pet always has an outline.
+    function closeOutline(pet) {
+      var out = { w: pet.w, h: pet.h, px: pet.px.slice() };
+      function solid(x, y) { return x >= 0 && y >= 0 && x < pet.w && y < pet.h && pet.px[y * pet.w + x] !== 0; }
+      for (var y = 0; y < pet.h; y++) for (var x = 0; x < pet.w; x++) {
+        if (pet.px[y * pet.w + x] === 2 && (!solid(x + 1, y) || !solid(x - 1, y) || !solid(x, y + 1) || !solid(x, y - 1))) out.px[y * pet.w + x] = 1;
+      }
+      return out;
+    }
+
+    // The room with the pet on the rug and a white halo around it. Returns 0/1 (white/black) room pixels.
+    function place(room, pet) {
+      pet = closeOutline(pet);
+      var scene = room.px.slice();
+      var sx = STAGE_X - Math.floor(pet.w / 2), sy = STAGE_Y - pet.h, r = HALO;
+      for (var y = -r; y < pet.h + r; y++) for (var x = -r; x < pet.w + r; x++) {
+        var near = false;
+        for (var dy = -r; dy <= r && !near; dy++) for (var dx = -r; dx <= r && !near; dx++) {
+          if (dx * dx + dy * dy > r * r + 1) continue;
+          var px = x + dx, py = y + dy;
+          if (px >= 0 && py >= 0 && px < pet.w && py < pet.h && pet.px[py * pet.w + px]) near = true;
+        }
+        var tx = sx + x, ty = sy + y;
+        if (near && tx >= 0 && ty >= 0 && tx < ROOM_W && ty < ROOM_H) scene[ty * ROOM_W + tx] = 0;
+      }
+      for (var yy = 0; yy < pet.h; yy++) for (var xx = 0; xx < pet.w; xx++) {
+        var v = pet.px[yy * pet.w + xx], ttx = sx + xx, tty = sy + yy;
+        if (v && ttx >= 0 && tty >= 0 && ttx < ROOM_W && tty < ROOM_H) scene[tty * ROOM_W + ttx] = v === 1 ? 1 : 0;
+      }
+      return { w: ROOM_W, h: ROOM_H, px: scene };
+    }
+
+    function scaleUp(bits, s) {
+      var out = { w: bits.w * s, h: bits.h * s, px: new Uint8Array(bits.w * s * bits.h * s) };
+      for (var y = 0; y < out.h; y++) for (var x = 0; x < out.w; x++) out.px[y * out.w + x] = bits.px[Math.floor(y / s) * bits.w + Math.floor(x / s)];
+      return out;
+    }
+
+    // The Home card art: the pet on white, feet on the bottom edge.
+    function card(pet) {
+      pet = closeOutline(pet);
+      var s = Math.min((CARD - 4) / pet.w, (CARD - 4) / pet.h);
+      if (s >= 2) s = Math.floor(s);
+      var w = Math.max(1, Math.round(pet.w * s)), h = Math.max(1, Math.round(pet.h * s));
+      var out = { w: CARD, h: CARD, px: new Uint8Array(CARD * CARD) };
+      var ox = Math.floor((CARD - w) / 2), oy = CARD - h;
+      for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) {
+        var v = pet.px[Math.min(pet.h - 1, Math.floor(y / s)) * pet.w + Math.min(pet.w - 1, Math.floor(x / s))];
+        if (v === 1) out.px[(y + oy) * CARD + x + ox] = 1;
+      }
+      return out;
+    }
+
+    // A 1-bit BMP (palette: black, white), bottom-up rows padded to 4 bytes.
+    function bmp(bits) {
+      var rowBytes = Math.ceil(bits.w / 32) * 4, dataSize = rowBytes * bits.h, offset = 62;
+      var buf = new Uint8Array(offset + dataSize), dv = new DataView(buf.buffer);
+      buf[0] = 0x42; buf[1] = 0x4d;
+      dv.setUint32(2, buf.length, true); dv.setUint32(10, offset, true);
+      dv.setUint32(14, 40, true); dv.setInt32(18, bits.w, true); dv.setInt32(22, bits.h, true);
+      dv.setUint16(26, 1, true); dv.setUint16(28, 1, true); dv.setUint32(34, dataSize, true);
+      dv.setUint32(38, 2835, true); dv.setUint32(42, 2835, true); dv.setUint32(46, 2, true);
+      // palette[0] = black, palette[1] = white
+      buf[58] = buf[59] = buf[60] = 255;
+      for (var y = 0; y < bits.h; y++) {
+        var row = offset + (bits.h - 1 - y) * rowBytes;
+        for (var x = 0; x < bits.w; x++) if (!bits.px[y * bits.w + x]) buf[row + (x >> 3)] |= 0x80 >> (x & 7);
+      }
+      return buf;
+    }
+
+    // ---- A plain (stored) zip.
+    var CRC = (function () {
+      var t = new Uint32Array(256);
+      for (var n = 0; n < 256; n++) { var c = n; for (var k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; }
+      return t;
+    })();
+    function crc32(data) { var c = 0xffffffff; for (var i = 0; i < data.length; i++) c = CRC[(c ^ data[i]) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; }
+    function zip(files) {
+      var enc = new TextEncoder(), parts = [], central = [], offset = 0;
+      files.forEach(function (f) {
+        var name = enc.encode(f.name), crc = crc32(f.data);
+        var head = new Uint8Array(30 + name.length), h = new DataView(head.buffer);
+        h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint32(14, crc, true);
+        h.setUint32(18, f.data.length, true); h.setUint32(22, f.data.length, true); h.setUint16(26, name.length, true);
+        head.set(name, 30);
+        var cen = new Uint8Array(46 + name.length), c = new DataView(cen.buffer);
+        c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint32(16, crc, true);
+        c.setUint32(20, f.data.length, true); c.setUint32(24, f.data.length, true); c.setUint16(28, name.length, true);
+        c.setUint32(42, offset, true); cen.set(name, 46);
+        parts.push(head, f.data); central.push(cen);
+        offset += head.length + f.data.length;
+      });
+      var size = central.reduce(function (n, c) { return n + c.length; }, 0);
+      var end = new Uint8Array(22), e = new DataView(end.buffer);
+      e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true);
+      e.setUint32(12, size, true); e.setUint32(16, offset, true);
+      return new Blob(parts.concat(central, [end]), { type: 'application/zip' });
+    }
+
+    // ---- Page.
+    var $ = function (id) { return document.getElementById(id); };
+
+    function petId(species) {
+      var id = species.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 11);
+      return id || 'mypet';
+    }
+
+    function show(msg) { $('message').hidden = !msg; $('message').textContent = msg || ''; }
+
+    function grids() {
+      var out = {}, white = $('whitebg').checked;
+      Object.keys(drawings).forEach(function (key) { var g = petGrid(drawings[key], white); if (g) out[key] = g; });
+      return out;
+    }
+
+    function firstDrawing(pets) {
+      return pets.adult_stand || pets[Object.keys(pets)[0]];
+    }
+
+    function paint(canvas, bits) {
+      var g = canvas.getContext('2d'), img = g.createImageData(bits.w * SCALE, bits.h * SCALE), big = scaleUp(bits, SCALE);
+      for (var i = 0; i < big.px.length; i++) {
+        var v = big.px[i] ? 0 : 255;
+        img.data[i * 4] = img.data[i * 4 + 1] = img.data[i * 4 + 2] = v; img.data[i * 4 + 3] = 255;
+      }
+      g.putImageData(img, 0, 0);
+    }
+
+    function refresh() {
+      var pets = grids(), pet = firstDrawing(pets);
+      ['day', 'night'].forEach(function (when) {
+        var canvas = $('preview-' + when);
+        if (pet) paint(canvas, place(rooms[when], pet)); else if (rooms[when]) paint(canvas, rooms[when]);
+      });
+      var ready = !!pet && $('species').value.trim() !== '';
+      $('download').disabled = !ready;
+      if (!pet) show('Add at least one drawing.');
+      else if (!ready) show('Say what your pet is (step 2).');
+      else show('');
+    }
+
+    function buildGrid() {
+      STAGES.forEach(function (st) {
+        POSES.forEach(function (po) {
+          var key = st[0] + '_' + po[0];
+          var cell = document.createElement('label');
+          cell.className = 'cell' + (key === 'adult_stand' ? ' start' : '');
+          cell.innerHTML = '<span>' + st[1] + ' · ' + po[1] + '</span><img alt=""><input type="file" accept="image/png">';
+          cell.querySelector('input').addEventListener('change', function (e) {
+            var file = e.target.files[0];
+            if (!file) return;
+            var reader = new FileReader();
+            reader.onload = function () {
+              loadImage(reader.result).then(function (img) {
+                drawings[key] = img;
+                cell.querySelector('img').src = reader.result;
+                cell.classList.add('filled');
+                refresh();
+              }, function () { show('That file is not a picture PagePup can read. Use a PNG.'); });
+            };
+            reader.readAsDataURL(file);
+          });
+          cell.dataset.key = key;
+          $('grid').appendChild(cell);
+        });
+      });
+    }
+
+    function stringField(id) {
+      return $(id).value.replace(/[\r\n=#]/g, ' ').trim().slice(0, 15);
+    }
+
+    function download() {
+      var pets = grids(), species = stringField('species');
+      if (!firstDrawing(pets) || !species) return refresh();
+      var id = petId(species), dir = 'dog/pets/' + id + '/', files = [];
+      var text = 'species=' + species + '\n';
+      if (stringField('young')) text += 'young=' + stringField('young') + '\n';
+      if (stringField('petname')) text += 'name=' + stringField('petname') + '\n';
+      files.push({ name: dir + 'pet.txt', data: new TextEncoder().encode(text) });
+      Object.keys(pets).forEach(function (key) {
+        ['day', 'night'].forEach(function (when) {
+          files.push({ name: dir + key + '_' + when + '.bmp', data: bmp(scaleUp(place(rooms[when], pets[key]), SCALE)) });
+        });
+      });
+      STAGES.forEach(function (st) {
+        var key = st[0] + '_stand', pet = pets[key];
+        if (!pet) { var other = Object.keys(pets).filter(function (k) { return k.indexOf(st[0] + '_') === 0; })[0]; pet = other && pets[other]; }
+        if (pet) files.push({ name: dir + 'card_' + st[0] + '.bmp', data: bmp(card(pet)) });
+      });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(zip(files));
+      a.download = 'pagepup-pet-' + id + '.zip';
+      document.body.appendChild(a); a.click(); a.remove();
+      show('Downloaded! Unzip it and copy the dog folder to your SD card.');
+    }
+
+    buildGrid();
+    ['species', 'young', 'petname'].forEach(function (id) { $(id).addEventListener('input', refresh); });
+    $('whitebg').addEventListener('change', refresh);
+    $('download').addEventListener('click', download);
+    $('example').addEventListener('click', function () {
+      loadImage('maker/example.png').then(function (img) {
+        drawings.adult_stand = img;
+        var cell = document.querySelector('[data-key="adult_stand"]');
+        cell.querySelector('img').src = 'maker/example.png';
+        cell.classList.add('filled');
+        if (!$('species').value) $('species').value = 'Corgi';
+        refresh();
+      });
+    });
+    Promise.all(['day', 'night'].map(function (when) {
+      return loadImage('maker/room_' + when + '.png').then(function (img) {
+        var rgba = readPixels(img, ROOM_W, ROOM_H), px = new Uint8Array(ROOM_W * ROOM_H);
+        for (var i = 0; i < px.length; i++) px[i] = (rgba[i * 4] + rgba[i * 4 + 1] + rgba[i * 4 + 2]) / 3 < 128 ? 1 : 0;
+        rooms[when] = { w: ROOM_W, h: ROOM_H, px: px };
+      });
+    })).then(refresh);
+  })();
+  </script>
+</body>
+</html>

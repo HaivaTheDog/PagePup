@@ -191,10 +191,22 @@ bool creditPage(DogState& s, const uint32_t bookHash, const uint32_t position, c
 
 // ---- Lifecycle -----------------------------------------------------------
 
-void adopt(DogState& s, const Breed breed, const uint8_t nameIndex, const uint32_t now) {
+void adopt(DogState& s, const Breed breed, const uint8_t nameIndex, const uint32_t now, const CustomPet* custom) {
   clearActiveDog(s);
   s.hasDog = true;
   s.breed = breed;
+  s.custom = CustomPet{};
+  if (breed == Breed::Custom) {
+    if (custom && custom->id[0]) {
+      s.custom = *custom;
+      s.custom.id[sizeof(s.custom.id) - 1] = '\0';
+      s.custom.species[sizeof(s.custom.species) - 1] = '\0';
+      s.custom.young[sizeof(s.custom.young) - 1] = '\0';
+      s.custom.name[sizeof(s.custom.name) - 1] = '\0';
+    } else {
+      s.breed = Breed::Husky;  // nothing to show for it
+    }
+  }
   s.nameIndex = static_cast<uint8_t>(nameIndex % kNameTableCount);
   if (isHedgehog(breed)) s.hedgehogDue = 0;
   const uint8_t start = isPetRock(breed) ? kStatMaxPoints : kAdoptStartPoints;
@@ -204,6 +216,16 @@ void adopt(DogState& s, const Breed breed, const uint8_t nameIndex, const uint32
   s.lastTickTime = now;
   s.wellFedSince = now;
   s.needsResync = (now == 0);
+}
+
+const char* petName(const DogState& s) {
+  if (s.breed == Breed::Custom && s.custom.name[0]) return s.custom.name;
+  return dogName(s.nameIndex);
+}
+
+const char* memorialName(const MemorialRecord& r, const DogState& s) {
+  if (r.breed == Breed::Custom && s.breed == Breed::Custom && !s.hasDog && s.custom.name[0]) return s.custom.name;
+  return dogName(r.nameIndex);
 }
 
 Breed rollBreed(const uint32_t roll) {

@@ -30,6 +30,9 @@ class SceneBuffer {
   // missing, so the caller can fall back to the built-in sprites. Re-loading
   // the same file is a no-op.
   bool load(Breed breed, Stage stage, Pose pose, bool night);
+  // The same for a drop-in pet in /dog/pets/<id>/, with wider fallbacks (any
+  // stage, the day scene at night) so a pet can be a single image.
+  bool loadCustom(const char* id, Stage stage, Pose pose, bool night);
   // Loads the empty room (/dog/room_<day|night>.bmp), shown while the pet
   // sitter has the pet.
   bool loadRoom(bool night);
@@ -45,5 +48,10 @@ class SceneBuffer {
   bool loaded_ = false;
   char path_[64] = {};
 };
+
+// Reads an uncompressed 1-bit BMP of exactly width x height (width a multiple
+// of 8) into dst: width / 8 bytes per row, MSB first, 1 = ink. Either palette
+// order works. Returns false, leaving dst partly written, on any mismatch.
+bool readMonoBmp(const char* path, int width, int height, uint8_t* dst);
 
 }  // namespace dog::pack

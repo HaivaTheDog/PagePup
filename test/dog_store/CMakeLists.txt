@@ -3,6 +3,7 @@ add_executable(DogStoreTest
   ${REPO_ROOT}/src/dog/DogStore.cpp
   ${REPO_ROOT}/src/dog/DogEngine.cpp
   ${REPO_ROOT}/src/dog/DogNames.cpp
+  ${REPO_ROOT}/src/dog/DogPetText.cpp
 )
 
 target_include_directories(DogStoreTest PRIVATE

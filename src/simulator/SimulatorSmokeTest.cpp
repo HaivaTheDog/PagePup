@@ -136,6 +136,7 @@
 #include "components/themes/dashboard/DashboardTheme.h"
 #include "components/themes/minimal/MinimalTheme.h"
 #include "dog/DogCompanion.h"
+#include "dog/DogCustomPets.h"
 #include "dog/DogEngine.h"
 #include "dog/DogHomeCard.h"
 #include "dog/DogNames.h"
@@ -4104,6 +4105,38 @@ class SimulatorSmokeTest {
     adopt.render(std::move(lock));
     captureStatusBarScreen("dog_adopt");
     adopt.onExit();
+    {
+      // A drop-in pet from /dog/pets/ (copy one there first, e.g. made with
+      // scripts/dog_art/make_pet.py): pick it, adopt it, see it on Home.
+      dog::CustomPet found[1];
+      if (dog::custom::listPets(found, 1) > 0) {
+        DogActivity pick(renderer, input);
+        pick.onEnter();
+        auto press = [&](const MappedInputManager::Button button) {
+          input.simulatorInjectPress(button);
+          pick.loop();
+          input.simulatorClearInputFrame();
+          input.simulatorInjectRelease(button);
+          pick.loop();
+          input.simulatorClearInputFrame();
+        };
+        press(MappedInputManager::Button::Down);  // Choose Another Pet
+        press(MappedInputManager::Button::Confirm);
+        pick.render(std::move(lock));
+        captureStatusBarScreen("dog_adopt_custom");
+        press(MappedInputManager::Button::Up);  // Adopt
+        press(MappedInputManager::Button::Confirm);
+        if (DOG_STORE.state().breed != dog::Breed::Custom) fail("Adopting a drop-in pet should keep it custom");
+        pick.render(std::move(lock));
+        captureStatusBarScreen("dog_custom_main");
+        pick.onExit();
+        dog::app::tickNow();  // loads the Home card art
+        renderer.clearScreen();
+        dog::home::drawCard(renderer, 20, 40, renderer.getScreenWidth() - 40);
+        captureStatusBarScreen("dog_custom_card");
+        DOG_STORE.state() = dog::DogState{};
+      }
+    }
     // Three deaths in a row: the next adoption is a pet rock.
     for (uint32_t i = 1; i <= dog::kPetRockDeaths; ++i) {
       dog::MemorialRecord r{};

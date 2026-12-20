@@ -334,3 +334,25 @@ A rare pet earned by reading, never rolled at random (`Breed::Hedgehog` = 7).
 - Wi-Fi updates (Settings > Check for Updates) read
   `HaivaTheDog/PagePup` releases, never CrossInk's, and the version is PagePup's
   own (`[crossink] version` in `platformio.ini`, 1.0.0 first).
+
+## 22. Drop-in pets and save version 8
+
+- Anyone can make a pet without touching the firmware: draw it, turn it into a
+  folder with the website's Pet Maker (`website/make-a-pet.html`) or
+  `scripts/dog_art/make_pet.py`, and copy it to `/dog/pets/<id>/`. The
+  creator guide is `docs/make-a-pet.md`; the format is in `docs/file-formats.md`.
+- The adopt screen gains **Choose Another Pet** when any drop-in pets are
+  installed. It cycles from the pet the shelter rolled through each drop-in pet
+  and back. It is hidden when the adoption is an earned pet (rock or hedgehog).
+- A drop-in pet is `Breed::Custom` plus `DogState::custom` (folder id, species,
+  baby-stage word, optional fixed name), copied in at adoption so render never
+  reads `pet.txt` and the pet keeps its words if the folder goes away. It plays
+  by the same rules as a dog: no special odds, names from the usual list unless
+  `name=` fixes one. It wears nothing (there are no anchor points for its art).
+- Scenes load through `SceneBuffer::loadCustom` with wide fallbacks, so a single
+  drawing makes a whole pet. Home card art (`card_<stage>.bmp`, 64x64) loads in
+  `app::tickNow()` into a 512-byte static buffer; until it loads, or without it,
+  the card shows the built-in husky.
+- Memorials of drop-in pets keep their words in `dog_custom_memorials.bin`.
+- Save version 8 appends `custom` (60 bytes). Version 7 files still load.
+

@@ -36,6 +36,10 @@ Each adoption picks one of five breeds at random: Husky, Newfoundland, Dalmatian
 
 Every breed has 15 drawings: 3 ages, each in 5 poses (stand, sit, happy, sad and sleep).
 
+### Make your own pet
+
+Anyone can add a pet, no coding needed. Draw it (one small black-and-white picture is enough), turn it into a pet with the [Pet Maker](https://haivathedog.github.io/PagePup/make-a-pet.html), and copy the result to the SD card. It then shows up under **Choose Another Pet** on the adopt screen. The [pet making guide](docs/make-a-pet.md) has the details, and pets are easy to share: just send the folder.
+
 ## Why a whole firmware?
 
 E-readers like the X3 can't add apps. Xteink's own software has no way to add them, and CrossInk's plugins can only fetch books or pictures from the internet: they can't draw screens, react to buttons or keep a pet fed while you read. So PagePup is built into the reader's software: it is [CrossInk](https://github.com/uxjulia/CrossInk) with the pet added. Everything else works exactly like CrossInk, your books stay on the card, and you can switch back to plain CrossInk the same way you installed PagePup (or to Xteink's own software by following CrossInk's install guide).
@@ -81,10 +85,10 @@ Then copy `OUT_DIR` to the SD card as `/dog/`. The pet drawings are in `assets/d
 | `src/dog/` | Pet rules (hunger, growth, poses, achievements), save files and drawing |
 | `src/activities/dog/` | The PagePup screens: care, adoption, the Shelf, Cemetery and The Farmhouse |
 | `test/dog_engine/` | Tests for the pet rules |
-| `scripts/dog_art/` | Scripts that build the art pack and the Shelf items |
+| `scripts/dog_art/` | Scripts that build the art pack, the Shelf items and drop-in pets (`make_pet.py`) |
 | `docs/dog-companion.md` | Full design notes and rules |
 | `pagepup-tuning.yaml` | Every game number (see [MAINTAINING.md](MAINTAINING.md)) |
-| `website/` | The download website |
+| `website/` | The download website and the Pet Maker |
 | `docs/file-formats.md` | Save file and art pack formats |
 
 ## Not finished yet

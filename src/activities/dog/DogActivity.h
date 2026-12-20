@@ -3,6 +3,7 @@
 #include <cstdint>
 
 #include "activities/Activity.h"
+#include "dog/DogCustomPets.h"
 #include "dog/DogEngine.h"
 #include "dog/DogPack.h"
 #include "util/ButtonNavigator.h"
@@ -39,6 +40,13 @@ class DogActivity final : public Activity {
   // Adoption candidate.
   dog::Breed adoptBreed = dog::Breed::Husky;
   uint8_t adoptName = 0;
+  // What the shelter offered before any other pet was chosen.
+  dog::Breed rolledBreed = dog::Breed::Husky;
+  // Drop-in pets from the SD card (read when the adopt screen opens), and which
+  // one is chosen: -1 = the rolled pet.
+  dog::CustomPet customPets[dog::custom::kMaxPets] = {};
+  uint8_t customCount = 0;
+  int8_t adoptChoice = -1;
   // Backpack item being acted on.
   uint8_t actionIndex = 0;
   dog::MemorialKind memorialKind = dog::MemorialKind::Deceased;
@@ -46,6 +54,7 @@ class DogActivity final : public Activity {
   // One page of memorial records, loaded on the main loop (never during render).
   static constexpr int kMemorialPage = 8;
   dog::MemorialRecord memorialPage[kMemorialPage] = {};
+  dog::CustomPet memorialCustom[kMemorialPage] = {};  // a custom pet's words, else empty
   int memorialPageTop = -1;
   int memorialPageCount = 0;
   ButtonNavigator navigator;
@@ -60,11 +69,16 @@ class DogActivity final : public Activity {
   int rowCount() const;
   void enterMode(Mode next);
   void startAdoption();
+  enum class AdoptRow : uint8_t { Adopt, Pet, Name, Cemetery, Farmhouse };
+  AdoptRow adoptRow(int index) const;
+  const dog::CustomPet* adoptCustom() const;
+  void chooseNextPet();
   void showNotice(const char* text, bool retired = false);
   void refreshAfterTick();
   void loadMemorialPage();
   struct SceneTarget {
     dog::Breed breed;
+    const char* customId;  // a drop-in pet's folder, else nullptr
     dog::Stage stage;
     dog::Pose pose;
     bool room;  // the empty room (pet sitter) instead of a pet
