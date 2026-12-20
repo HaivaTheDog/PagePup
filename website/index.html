@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PagePup: a pet that lives in your e-reader</title>
+  <meta name="description" content="PagePup is a free virtual pet for the Xteink X3 e-reader. Every page you read earns a biscuit.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="hero">
+    <div class="wrap">
+      <p class="eyebrow">Free for the Xteink X3 e-reader</p>
+      <h1>PagePup</h1>
+      <p class="lede">A little pet that lives in your e-reader and eats the pages you read.</p>
+      <p class="hero-actions">
+        <a class="button" href="#install">Get PagePup</a>
+        <a class="button ghost" href="#how">How it works</a>
+      </p>
+      <img class="hero-art" src="images/hero.png" width="480" height="288"
+           alt="A husky sitting on the rug in its cozy reading room">
+    </div>
+  </header>
+
+  <main>
+    <section id="how" class="wrap">
+      <h2>How it works</h2>
+      <div class="cards">
+        <article>
+          <h3>Read to earn</h3>
+          <p>Every new page you read earns a biscuit. Re-reading pages doesn't count, so just keep reading.</p>
+        </article>
+        <article>
+          <h3>Look after it</h3>
+          <p>Spend biscuits to feed, treat and play. Your pet gets hungry over the day, so check in a few times. It sleeps at night and gets hungry much more slowly.</p>
+        </article>
+        <article>
+          <h3>Watch it grow</h3>
+          <p>Read together and it grows from a puppy into an adult and then a senior, who can retire to The Farmhouse.</p>
+        </article>
+        <article>
+          <h3>Fill the Shelf</h3>
+          <p>Reading milestones put little rewards on your pet's bookshelf: a first finished book, a reading streak, a late-night read and more.</p>
+        </article>
+        <article>
+          <h3>Going away?</h3>
+          <p>Turn on the Pet Sitter and everything pauses until you're back.</p>
+        </article>
+        <article>
+          <h3>Don't forget it</h3>
+          <p>A pet left hungry for a whole day passes away. That's what keeps it special.</p>
+        </article>
+      </div>
+      <figure class="night">
+        <img src="images/husky-night.png" width="480" height="288" alt="The reading room at night, with the moon in the window">
+        <figcaption>The room follows the time of day.</figcaption>
+      </figure>
+    </section>
+
+    <section id="install" class="wrap">
+      <h2>Get PagePup</h2>
+      <p id="latest" class="latest">Latest version: loading…</p>
+      <p class="downloads">
+        <a class="button" id="dl-firmware" href="https://github.com/HaivaTheDog/PagePup/releases/latest/download/firmware-x3-x4.bin">Download the firmware</a>
+        <a class="button" id="dl-pack" href="https://github.com/HaivaTheDog/PagePup/releases/latest/download/dog-pack.zip">Download the pet art</a>
+      </p>
+      <p class="note">PagePup is made for the <strong>Xteink X3</strong>. It replaces your reader's software with
+        <a href="https://github.com/uxjulia/CrossInk">CrossInk</a> plus PagePup, so everything else works like CrossInk does.
+        Your books stay where they are.</p>
+
+      <h3>Install, step by step</h3>
+      <ol class="steps">
+        <li>
+          <strong>Put the SD card in your computer.</strong>
+          Take the microSD card out of the reader and plug it into your computer (you may need an adapter).
+        </li>
+        <li>
+          <strong>Copy the firmware.</strong>
+          Copy <code>firmware-x3-x4.bin</code> onto the SD card. If there are older <code>.bin</code> files on the card, delete them so you can't pick the wrong one.
+        </li>
+        <li>
+          <strong>Copy the pet art.</strong>
+          Unzip <code>dog-pack.zip</code>. Inside is a folder called <code>dog</code>. Copy that folder to the <em>top</em> of the SD card, not inside another folder.
+          <div class="tree" aria-label="How the SD card should look">
+            <span>SD card</span>
+            <span class="in">dog <em>(folder with the pictures)</em></span>
+            <span class="in">firmware-x3-x4.bin</span>
+            <span class="in">your books…</span>
+          </div>
+        </li>
+        <li>
+          <strong>Install it on the reader.</strong>
+          Put the card back in the reader. Go to <strong>Settings → System → SD Card Firmware Update</strong>, pick <code>firmware-x3-x4.bin</code> and confirm. Leave the reader alone until it restarts.
+        </li>
+        <li>
+          <strong>Meet your pet.</strong>
+          On the Home screen, open <strong>PagePup</strong> (the paw icon) and adopt your first pet. If you don't see it, check <strong>Settings → System → Device → PagePup</strong> is on.
+        </li>
+      </ol>
+
+      <h3>Updating later</h3>
+      <p>Connect the reader to Wi-Fi and use <strong>Settings → System → Check for Updates</strong>. Your pet, biscuits and shelf are kept. If an update changes the pet art, the release notes will say so; download the pet art again and replace the <code>dog</code> folder.</p>
+    </section>
+
+    <section id="faq" class="wrap">
+      <h2>Questions</h2>
+      <details>
+        <summary>Does it work on my reader?</summary>
+        <p>PagePup is made for and tested on the Xteink X3. Other readers aren't supported yet.</p>
+      </details>
+      <details>
+        <summary>Will I lose my books or reading progress?</summary>
+        <p>No. Your books and the reader's saved data stay on the SD card.</p>
+      </details>
+      <details>
+        <summary>Why isn't my pet getting hungry?</summary>
+        <p>The pet follows the reader's clock, which is set over Wi-Fi. Until the reader knows the time, hunger and happiness stand still, so your pet can never be harmed by a wrong clock. Set your time zone in Settings so night time is right.</p>
+      </details>
+      <details>
+        <summary>The pet looks small and blocky, or the room looks plain.</summary>
+        <p>The reader can't find the pet art. Check that the <code>dog</code> folder sits at the top of the SD card (see step 3).</p>
+      </details>
+      <details>
+        <summary>How do I start over with a new pet?</summary>
+        <p>With the reader off, put the SD card in your computer and delete the files that start with <code>dog_</code> inside the hidden <code>.crosspoint</code> folder.</p>
+      </details>
+      <details>
+        <summary>Something went wrong. Who do I tell?</summary>
+        <p><a href="https://github.com/HaivaTheDog/PagePup/issues/new/choose">Report a problem</a> (needs a free GitHub account). A photo of the screen helps a lot.</p>
+      </details>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <p>PagePup is free and open source. The code is under the <a href="https://github.com/HaivaTheDog/PagePup/blob/main/LICENSE">MIT License</a>; the pet art is by HaivaTheDog under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.
+        Built on <a href="https://github.com/uxjulia/CrossInk">CrossInk</a> and <a href="https://github.com/crosspoint-reader/crosspoint-reader">CrossPoint Reader</a>.
+        <a href="https://github.com/HaivaTheDog/PagePup">Source code</a></p>
+    </div>
+  </footer>
+
+  <script>
+    // Show the newest release; the buttons already point at it.
+    fetch('https://api.github.com/repos/HaivaTheDog/PagePup/releases/latest')
+      .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
+      .then(function (release) {
+        var when = new Date(release.published_at).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
+        document.getElementById('latest').textContent = 'Latest version: ' + release.name + ' (' + when + ')';
+      })
+      .catch(function () {
+        document.getElementById('latest').innerHTML = 'See all versions on the <a href="https://github.com/HaivaTheDog/PagePup/releases">releases page</a>.';
+      });
+  </script>
+</body>
+</html>

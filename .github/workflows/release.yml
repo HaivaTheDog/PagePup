@@ -1,209 +1,116 @@
-name: Compile Release
+# Builds PagePup and publishes a GitHub release that readers can download and
+# that "Check for Updates" on the reader installs over Wi-Fi.
+#
+# It runs by itself when pagepup-tuning.yaml changes on main (a patch release),
+# or by hand: Actions > Release PagePup > Run workflow. Only people with write
+# access to the repository can do either. See MAINTAINING.md.
+name: Release PagePup
+
 on:
+  push:
+    branches: [main]
+    paths: [pagepup-tuning.yaml]
   workflow_dispatch:
     inputs:
-      version:
-        description: "Compile release builds"
-        required: true
-        type: string
+      bump:
+        description: "Which part of the version goes up (1.2.3: major.minor.patch)"
+        type: choice
+        options: [patch, minor, major]
+        default: patch
+      notes:
+        description: "What changed, in a sentence or two (shown on the release and download page)"
+        required: false
+        default: ""
 
 permissions:
   contents: write
 
+concurrency:
+  group: release
+  cancel-in-progress: false
+
 jobs:
-  prepare-release:
+  release:
     runs-on: ubuntu-latest
-    outputs:
-      release_version: ${{ steps.version.outputs.release_version }}
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          token: ${{ secrets.RELEASE_PAT }}
-          fetch-depth: 0
-
-      - name: Verify release tag is on main
-        if: github.event_name == 'push'
-        run: |
-          git fetch origin main:refs/remotes/origin/main
-          TAG_COMMIT="$(git rev-list -n 1 "$GITHUB_REF_NAME")"
-          git merge-base --is-ancestor "$TAG_COMMIT" origin/main
-
-      - name: Resolve release version
-        id: version
-        run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            VERSION="${{ inputs.version }}"
-          else
-            VERSION="${GITHUB_REF_NAME#v}"
-          fi
-          VERSION="${VERSION#v}"
-          echo "release_version=$VERSION" >> "$GITHUB_OUTPUT"
-
-  build-release:
-    needs: prepare-release
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - environment: default
-            firmware: firmware-x3-x4
-          - environment: sticky
-            firmware: firmware-sticky
-          - environment: x4-pro
-            firmware: firmware-x4-pro
-          - environment: x4-classic
-            firmware: firmware-x4-classic
-          - environment: picco
-            firmware: firmware-picco
-          - environment: eego_a4
-            firmware: firmware-eego_a4
     steps:
       - uses: actions/checkout@v6
         with:
           submodules: recursive
-
-      - uses: $/.github/actions/setup-platformio
-        with:
-          cache-scope: ${{ matrix.environment }}
-
-      - name: Configure release version
-        env:
-          RELEASE_VERSION: ${{ needs.prepare-release.outputs.release_version }}
-        run: |
-          sed -i "/^\[crossink\]$/,/^\[/s/^version = .*/version = $RELEASE_VERSION/" platformio.ini
-
-      - name: Build CrossInk
-        env:
-          CROSSINK_RELEASE_VERSION: ${{ needs.prepare-release.outputs.release_version }}
-          CROSSINK_ASSET_BASE_URL: ${{ vars.CROSSINK_ASSET_BASE_URL }}
-          CROSSINK_FONT_BASE_URL: ${{ vars.CROSSINK_FONT_BASE_URL }}
-        run: pio run -j1 -e ${{ matrix.environment }}
-
-      - name: Upload firmware artifact
-        uses: actions/upload-artifact@v7
-        with:
-          name: release-firmware-${{ matrix.environment }}
-          path: .pio/build/${{ matrix.environment }}/${{ matrix.firmware }}-v${{ needs.prepare-release.outputs.release_version }}.bin
-          if-no-files-found: error
-
-  prepare-language-assets:
-    needs:
-      - prepare-release
-      - build-release
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    env:
-      RELEASE_TAG: v${{ needs.prepare-release.outputs.release_version }}
-      SOURCE_COMMIT: ${{ github.sha }}
-      GH_TOKEN: ${{ secrets.RELEASE_PAT }}
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          fetch-depth: 0
-      - uses: actions/setup-python@v6
-        with:
-          python-version: '3.12'
-      # Run on the release tag so the language-assets environment retains its
-      # existing tag/branch deployment restrictions, including for main builds.
-      - name: Prepare and wait for release downloads
-        run: python3 scripts/prepare_release_downloads.py --tag "$RELEASE_TAG" --source-commit "$SOURCE_COMMIT"
-
-  publish-release:
-    needs:
-      - prepare-release
-      - build-release
-      - prepare-language-assets
-    runs-on: ubuntu-latest
-    env:
-      RELEASE_VERSION: ${{ needs.prepare-release.outputs.release_version }}
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          token: ${{ secrets.RELEASE_PAT }}
           fetch-depth: 0
 
-      - uses: actions/setup-python@v6
-        with:
-          python-version: "3.14"
-
-      - name: Download firmware artifacts
-        uses: actions/download-artifact@v7
-        with:
-          pattern: release-firmware-*
-          merge-multiple: true
-          path: release-firmware
-
-      - name: Generate release catalog
-        run: |
-          python3 scripts/generate_release_catalog.py \
-            --version "${{ env.RELEASE_VERSION }}" \
-            --repo "${{ github.repository }}" \
-            --firmware "release-firmware/firmware-x3-x4-v${{ env.RELEASE_VERSION }}.bin" \
-            --firmware "release-firmware/firmware-sticky-v${{ env.RELEASE_VERSION }}.bin" \
-            --firmware "release-firmware/firmware-x4-pro-v${{ env.RELEASE_VERSION }}.bin" \
-            --firmware "release-firmware/firmware-x4-classic-v${{ env.RELEASE_VERSION }}.bin" \
-            --firmware "release-firmware/firmware-picco-v${{ env.RELEASE_VERSION }}.bin" \
-            --firmware "release-firmware/firmware-eego_a4-v${{ env.RELEASE_VERSION }}.bin" \
-            --output ".pio/build/catalog"
-
-      - name: Package SD language files and editor template
-        run: |
-          python3 scripts/package_languages.py \
-            --version "${{ env.RELEASE_VERSION }}" \
-            --source-commit "${{ github.sha }}" --status release-build \
-            --output "release-firmware/crossink-languages-${{ env.RELEASE_VERSION }}.zip" \
-            --template-output-dir "release-firmware/language-template"
-
-      - name: Publish catalog and language template to GitHub Pages source
+      - name: Work out the new version
+        id: version
         env:
-          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
-          CROSSINK_SIGNING_SSH_KEY: ${{ secrets.CROSSINK_SIGNING_SSH_KEY }}
+          BUMP: ${{ inputs.bump || 'patch' }}
         run: |
-          if [ -z "$CROSSINK_SIGNING_SSH_KEY" ]; then
-            echo "::error::CROSSINK_SIGNING_SSH_KEY is not set"
-            exit 1
+          last=$(git tag --list 'v[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname | head -n1)
+          if [ -z "$last" ]; then
+            # First release: the version in platformio.ini as it stands.
+            next=$(sed -n '/^\[crossink\]$/,/^\[/s/^version = //p' platformio.ini)
+          else
+            IFS=. read -r major minor patch <<<"${last#v}"
+            case "$BUMP" in
+              major) next="$((major + 1)).0.0" ;;
+              minor) next="$major.$((minor + 1)).0" ;;
+              *) next="$major.$minor.$((patch + 1))" ;;
+            esac
           fi
+          echo "PagePup $next (last release: ${last:-none})"
+          echo "version=$next" >> "$GITHUB_OUTPUT"
 
-          install -m 700 -d ~/.ssh
-          printf '%s\n' "$CROSSINK_SIGNING_SSH_KEY" > ~/.ssh/crossink_actions_signing
-          chmod 600 ~/.ssh/crossink_actions_signing
-          ssh-keygen -y -f ~/.ssh/crossink_actions_signing > ~/.ssh/crossink_actions_signing.pub
-
-          git config user.name "uxjulia"
-          git config user.email "julia@uxj.io"
-          git config gpg.format ssh
-          git config user.signingkey "$HOME/.ssh/crossink_actions_signing.pub"
-
-          git fetch origin "$DEFAULT_BRANCH"
-          git worktree add ../crossink-pages "origin/$DEFAULT_BRANCH"
-          cp ".pio/build/catalog" "../crossink-pages/docs/catalog"
-          mkdir -p "../crossink-pages/docs/languages/template"
-          # Additive immutable translation paths keep older editor snapshots usable.
-          cp -R release-firmware/language-template/. "../crossink-pages/docs/languages/template/"
-          cd ../crossink-pages
-          if git diff --quiet -- docs/catalog docs/languages/template && [ -z "$(git ls-files --others --exclude-standard docs/languages/template)" ]; then
-            echo "Catalog and language template are already current"
-            exit 0
-          fi
-          git add docs/catalog docs/languages/template
-          git commit -S -m "Update release manifests for v${RELEASE_VERSION}"
-          git push origin "HEAD:$DEFAULT_BRANCH"
-
-      - name: Create GitHub Release
-        uses: softprops/action-gh-release@v3
+      - uses: ./.github/actions/setup-platformio
         with:
-          token: ${{ secrets.RELEASE_PAT }}
-          tag_name: v${{ env.RELEASE_VERSION }}
-          target_commitish: ${{ github.sha }}
-          draft: true
-          files: |
-            release-firmware/crossink-languages-${{ env.RELEASE_VERSION }}.zip
-            release-firmware/language-template/english_template.yaml
-            release-firmware/language-template/language-template.json
-            release-firmware/firmware-x3-x4-v${{ env.RELEASE_VERSION }}.bin
-            release-firmware/firmware-sticky-v${{ env.RELEASE_VERSION }}.bin
-            release-firmware/firmware-x4-pro-v${{ env.RELEASE_VERSION }}.bin
-            release-firmware/firmware-x4-classic-v${{ env.RELEASE_VERSION }}.bin
-            release-firmware/firmware-picco-v${{ env.RELEASE_VERSION }}.bin
-            release-firmware/firmware-eego_a4-v${{ env.RELEASE_VERSION }}.bin
+          cache-scope: default
+
+      - name: Check the game settings
+        run: |
+          python -m pip install --quiet pyyaml pillow
+          python scripts/gen_pagepup_tuning.py
+
+      - name: Set the version
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: sed -i "/^\[crossink\]$/,/^\[/s/^version = .*/version = $VERSION/" platformio.ini
+
+      - name: Build the firmware (Xteink X3)
+        env:
+          CROSSINK_RELEASE_VERSION: ${{ steps.version.outputs.version }}
+        run: pio run -j1 -e default
+
+      - name: Build the art pack
+        run: |
+          python scripts/dog_art/compose_scenes.py pack/dog
+          cp assets/dog/LICENSE.md pack/dog/LICENSE.md
+          (cd pack && zip -qr ../dog-pack.zip dog)
+
+      - name: Collect the downloads
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          mkdir dist
+          # The name the reader's Wi-Fi updater looks for.
+          cp ".pio/build/default/firmware-x3-x4-v$VERSION.bin" dist/firmware-x3-x4.bin
+          cp dog-pack.zip dist/dog-pack.zip
+          sed -n '/^\[crossink\]$/,/^\[/p' platformio.ini
+          ls -l dist
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+          NOTES: ${{ inputs.notes }}
+          TRIGGER: ${{ github.event_name }}
+        run: |
+          {
+            if [ -n "$NOTES" ]; then echo "$NOTES"; echo; fi
+            if [ "$TRIGGER" = "push" ]; then echo "Game balance update."; echo; fi
+            echo "**Install or update:** see the [PagePup install guide](https://github.com/${GITHUB_REPOSITORY}#install)."
+            echo "Already running PagePup? Use **Settings > System > Check for Updates** on the reader."
+            echo
+            echo "- \`firmware-x3-x4.bin\`: the firmware for the Xteink X3."
+            echo "- \`dog-pack.zip\`: the pet art. Unzip it to the top of the SD card (a folder named \`dog\`)."
+          } > notes.md
+          git tag "v$VERSION"
+          git push origin "v$VERSION"
+          gh release create "v$VERSION" dist/firmware-x3-x4.bin dist/dog-pack.zip \
+            --title "PagePup $VERSION" --notes-file notes.md --latest
