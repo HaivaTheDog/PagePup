@@ -7,7 +7,13 @@ for the everyday jobs.
 ## Dev mode: your bookmarks
 
 Everything behind the scenes happens on GitHub, signed in as HaivaTheDog.
-Players never see any of it. Bookmark these:
+Players never see any of it. Start at the dev-mode page, which gathers it all
+and shows the current game numbers and recent builds (it isn't linked from the
+website, and changing anything still needs your GitHub login):
+
+**https://haivathedog.github.io/PagePup/dev.html**
+
+Or bookmark these directly:
 
 - **Change game numbers:** https://github.com/HaivaTheDog/PagePup/edit/main/pagepup-tuning.yaml
 - **Make a release / see builds:** https://github.com/HaivaTheDog/PagePup/actions/workflows/release.yml

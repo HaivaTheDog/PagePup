@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>PagePup dev mode</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .dev-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+    .dev-actions a { display: block; text-decoration: none; background: var(--card); border: 1px solid var(--line);
+      border-radius: 14px; padding: 16px 18px; color: var(--ink); }
+    .dev-actions a strong { display: block; color: var(--accent); margin-bottom: 4px; }
+    .dev-actions a span { color: var(--muted); font-size: .92rem; }
+    table { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+    th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    td.num { font-weight: 700; white-space: nowrap; }
+    td.what { color: var(--muted); font-size: .92rem; }
+    tr.group td { background: transparent; font-weight: 700; padding-top: 16px; }
+    .status { font-weight: 600; }
+    .ok { color: #2f7d32; } .bad { color: #b3261e; } .wait { color: var(--muted); }
+    @media (prefers-color-scheme: dark) { .ok { color: #7bc47f; } .bad { color: #f28b82; } }
+  </style>
+</head>
+<body>
+  <main class="wrap" style="padding-bottom:48px">
+    <section>
+      <p class="eyebrow">Only for you · nothing here can be changed without your GitHub login</p>
+      <h1 style="font-size:2.4rem">PagePup dev mode</h1>
+      <p id="release" class="latest">Latest release: loading…</p>
+      <div class="dev-actions">
+        <a href="https://github.com/HaivaTheDog/PagePup/edit/main/pagepup-tuning.yaml">
+          <strong>Change game numbers</strong><span>Edit, then Commit changes. A new release builds by itself (about 25 min).</span></a>
+        <a href="https://github.com/HaivaTheDog/PagePup/actions/workflows/release.yml">
+          <strong>Release by hand</strong><span>Run workflow: after code or art changes, or the first release.</span></a>
+        <a href="https://github.com/HaivaTheDog/PagePup/issues">
+          <strong>Player reports</strong><span>Problems players sent, and CrossInk update reminders.</span></a>
+        <a href="https://github.com/HaivaTheDog/PagePup/actions">
+          <strong>All builds</strong><span>Every check, release and website update.</span></a>
+        <a href="https://github.com/HaivaTheDog/PagePup/edit/main/website/index.html">
+          <strong>Edit the website</strong><span>The download page text.</span></a>
+        <a href="https://github.com/HaivaTheDog/PagePup/blob/main/MAINTAINING.md">
+          <strong>Handoff note</strong><span>How everything works, step by step.</span></a>
+      </div>
+    </section>
+
+    <section>
+      <h2>Recent builds</h2>
+      <table id="runs"><tr><td class="wait">Loading…</td></tr></table>
+    </section>
+
+    <section>
+      <h2>Game numbers right now</h2>
+      <p class="latest">Straight from <code>pagepup-tuning.yaml</code> on GitHub. Players get a change once its release is built.</p>
+      <table id="tuning"><tr><td class="wait">Loading…</td></tr></table>
+    </section>
+  </main>
+
+  <script>
+    var repo = 'HaivaTheDog/PagePup';
+    function cell(tag, text, cls) { var c = document.createElement(tag); c.textContent = text; if (cls) c.className = cls; return c; }
+
+    fetch('https://api.github.com/repos/' + repo + '/releases/latest')
+      .then(function (r) { return r.ok ? r.json() : Promise.reject(); })
+      .then(function (rel) {
+        document.getElementById('release').textContent = 'Latest release: ' + rel.name + ' (' +
+          new Date(rel.published_at).toLocaleString() + ')';
+      })
+      .catch(function () { document.getElementById('release').textContent = 'No release yet.'; });
+
+    fetch('https://api.github.com/repos/' + repo + '/actions/runs?per_page=8')
+      .then(function (r) { return r.ok ? r.json() : Promise.reject(); })
+      .then(function (data) {
+        var t = document.getElementById('runs'); t.innerHTML = '';
+        data.workflow_runs.forEach(function (run) {
+          var tr = document.createElement('tr');
+          var state = run.status !== 'completed' ? ['Running…', 'wait'] :
+            run.conclusion === 'success' ? ['Done', 'ok'] : [run.conclusion || 'Stopped', 'bad'];
+          var a = document.createElement('a'); a.href = run.html_url; a.textContent = run.name;
+          var name = document.createElement('td'); name.appendChild(a);
+          tr.appendChild(name);
+          tr.appendChild(cell('td', state[0], 'status ' + state[1]));
+          tr.appendChild(cell('td', run.display_title, 'what'));
+          tr.appendChild(cell('td', new Date(run.created_at).toLocaleString(), 'what'));
+          t.appendChild(tr);
+        });
+      })
+      .catch(function () { document.getElementById('runs').innerHTML = '<tr><td class="wait">Couldn\'t load builds; see the All builds link.</td></tr>'; });
+
+    fetch('https://raw.githubusercontent.com/' + repo + '/main/pagepup-tuning.yaml')
+      .then(function (r) { return r.ok ? r.text() : Promise.reject(); })
+      .then(function (text) {
+        var t = document.getElementById('tuning'); t.innerHTML = '';
+        text.split('\n').forEach(function (line) {
+          var group = line.match(/^# --- (.+?) -+\s*$/);
+          if (group) { var g = document.createElement('tr'); g.className = 'group'; g.appendChild(cell('td', group[1])); g.firstChild.colSpan = 3; t.appendChild(g); return; }
+          var m = line.match(/^([a-z_]+):\s*([^#\s]+)\s*(?:#\s*(.*))?$/);
+          if (!m) return;
+          var tr = document.createElement('tr');
+          tr.appendChild(cell('td', m[1].replace(/_/g, ' ')));
+          tr.appendChild(cell('td', m[2], 'num'));
+          tr.appendChild(cell('td', m[3] || '', 'what'));
+          t.appendChild(tr);
+        });
+      })
+      .catch(function () { document.getElementById('tuning').innerHTML = '<tr><td class="wait">Couldn\'t load the numbers.</td></tr>'; });
+  </script>
+</body>
+</html>
