@@ -50,5 +50,7 @@ uint32_t random32();
 Breed nextAdoptionBreed();
 // Local 20:00-06:00 by the clock offset in Settings; false when untrusted.
 bool isNight();
+// Seconds east of UTC from the clock offset in Settings (night drain uses it).
+int32_t utcOffsetSeconds();
 
 }  // namespace dog::app

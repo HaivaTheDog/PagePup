@@ -268,7 +268,7 @@ void DogActivity::showNotice(const char* text, const bool retired) {
 }
 
 void DogActivity::refreshAfterTick() {
-  const dog::TickOutcome out = dog::tick(state(), dog::app::now());
+  const dog::TickOutcome out = dog::tick(state(), dog::app::now(), dog::app::utcOffsetSeconds());
   if (!out.died) return;
   DOG_STORE.appendMemorial(out.record);
   dog::app::commit();
@@ -474,7 +474,7 @@ void DogActivity::activateMain() {
       status = nullptr;
       break;
     case Row::Sitter:
-      dog::setSitter(state(), !state().sitter, now);
+      dog::setSitter(state(), !state().sitter, now, dog::app::utcOffsetSeconds());
       dog::app::commit();
       status = state().sitter ? tr(STR_DOG_SITTER_NOTE) : tr(STR_DOG_SITTER_WELCOME_BACK);
       break;

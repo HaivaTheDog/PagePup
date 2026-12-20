@@ -19,7 +19,7 @@ constexpr size_t PAYLOAD_BYTES = HEADER_BYTES + sizeof(dog::DogState);
 constexpr size_t FILE_BYTES = PAYLOAD_BYTES + TRAILER_BYTES;
 static_assert(PAYLOAD_BYTES <= 0xFFFF, "payload size is stored as u16");
 // Version 5 put hedgehogDue in what was tail padding; the size must not move.
-static_assert(sizeof(dog::DogState) == offsetof(dog::DogState, reserved) + 1, "DogState gained tail padding");
+static_assert(sizeof(dog::DogState) == offsetof(dog::DogState, stageReached) + 1, "DogState gained tail padding");
 
 // Version 1 had no achievement fields. They were appended, so a version 1
 // state is the prefix of DogState that ends where `earned` starts.
@@ -38,6 +38,7 @@ uint32_t secondsPerPointFor(const uint16_t version) {
     case 3:
       return dog::kSecondsPerDay / 100;
     case 4:
+    case 5:
     case DogStore::VERSION:
       return dog::kSecondsPerPoint;
     default:
@@ -90,10 +91,15 @@ SlotInfo readSlot(const char* path, dog::DogState* out) {
   if (out) {
     *out = dog::DogState{};
     memcpy(out, gScratch + HEADER_BYTES, v1 ? STATE_BYTES_V1 : sizeof(dog::DogState));
-    if (version < DogStore::VERSION) {
+    if (version < 5) {
       // Before version 5 these bytes were padding: never trust them.
       out->hedgehogDue = 0;
-      out->reserved = 0;
+      out->stageReached = 0;
+    }
+    if (version < 6 && out->hasDog) {
+      // Keep the stage the pet had under the old growth thresholds (200 / 1000
+      // pages) so a later puppy stage does not shrink a grown pet.
+      out->stageReached = out->totalPages >= 1000 ? 2 : (out->totalPages >= 200 ? 1 : 0);
     }
     if (secondsPerPointFor(version) != dog::kSecondsPerPoint) {
       // Same points, new decay rate.
@@ -138,7 +144,7 @@ void sanitize(dog::DogState& s) {
   s.everEarned = (s.everEarned | s.earned) & dog::kAllAchievements;
   s.unseen &= s.earned;
   s.hedgehogDue = s.hedgehogDue ? 1 : 0;
-  s.reserved = 0;
+  if (s.stageReached > 2 || !s.hasDog) s.stageReached = s.hasDog ? 2 : 0;
 }
 
 const char* memorialPath(const dog::MemorialKind kind) {

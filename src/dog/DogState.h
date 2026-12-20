@@ -63,7 +63,10 @@ struct DogState {
   // --- Save version 5: uses what was tail padding, so the size is unchanged ---
   // Set when a pet leaves with every achievement: the next adoption is a hedgehog.
   uint8_t hedgehogDue;
-  uint8_t reserved;  // keep zero
+  // --- Save version 6: was a zero byte ---
+  // The furthest Stage this pet reached, so changing the growth thresholds never
+  // turns a grown pet back into a puppy.
+  uint8_t stageReached;
 };
 
 static_assert(std::is_trivially_copyable_v<DogState>, "DogState is persisted as raw bytes");

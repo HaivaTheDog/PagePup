@@ -37,10 +37,14 @@ struct TickOutcome {
 
 // Applies decay up to `now`. With now == 0 (untrusted clock) nothing changes.
 // A pet rock never gets hungry or sad and never dies.
-// While the pet sitter is on, time passes without any effect. On death the
-// active dog, biscuits and all items are wiped and the record is returned for
+// While the pet sitter is on, time passes without any effect. Between
+// kNightStartHour and kNightEndHour local time (`utcOffset` seconds east of UTC)
+// the pet sleeps and everything drains kNightDrainDivisor times slower. On death
+// the active dog, biscuits and all items are wiped and the record is returned for
 // the cemetery.
-TickOutcome tick(DogState& s, uint32_t now);
+// kNoLocalTime: the caller does not know local time, so there is no night.
+constexpr int32_t kNoLocalTime = INT32_MIN;
+TickOutcome tick(DogState& s, uint32_t now, int32_t utcOffset = kNoLocalTime);
 
 bool canRetire(const DogState& s);
 // Precondition: canRetire(s). Keeps biscuits and items.
@@ -50,7 +54,10 @@ MemorialRecord retire(DogState& s, uint32_t now);
 
 uint8_t hungerPoints(const DogState& s);
 uint8_t happinessPoints(const DogState& s);
+// From pages read, but never below the furthest stage this pet reached.
 Stage stageOf(const DogState& s);
+// Local night seconds in [0, local) (local = epoch seconds + UTC offset).
+uint32_t nightSecondsBefore(int64_t local);
 Mood moodOf(const DogState& s);
 // Seconds left before death while starving; 0 when not starving.
 uint32_t secondsUntilDeath(const DogState& s);
@@ -78,7 +85,7 @@ enum class CareResult : uint8_t {
 uint16_t costOf(CareAction action);
 CareResult perform(DogState& s, CareAction action, uint32_t now);
 
-void setSitter(DogState& s, bool on, uint32_t now);
+void setSitter(DogState& s, bool on, uint32_t now, int32_t utcOffset = kNoLocalTime);
 
 // ---- Reading ---------------------------------------------------------------
 

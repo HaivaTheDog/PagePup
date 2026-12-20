@@ -63,8 +63,8 @@ void awardProgress(DogState& s) {
   if (s.totalPages >= 100) award(s, Achievement::Pages100);
   if (s.totalPages >= 500) award(s, Achievement::Pages500);
   if (s.totalPages >= 1000) award(s, Achievement::Pages1000);
-  if (s.totalPages >= kAdultPages) award(s, Achievement::GrownUp);
-  if (s.totalPages >= kSeniorPages) award(s, Achievement::Senior);
+  if (stageOf(s) >= Stage::Adult) award(s, Achievement::GrownUp);
+  if (stageOf(s) == Stage::Senior) award(s, Achievement::Senior);
   if (s.booksFinished >= 1) award(s, Achievement::FirstBook);
   if (s.booksFinished >= kBooksForShelf) award(s, Achievement::Books5);
 }
@@ -112,6 +112,7 @@ void clearActiveDog(DogState& s) {
   s.happinessSeconds = 0;
   s.starvingSeconds = 0;
   s.totalPages = 0;
+  s.stageReached = 0;
   memset(s.itemPages, 0, sizeof(s.itemPages));
   // The shelf belongs to the pet; everEarned keeps the shadows.
   s.earned = 0;
@@ -176,6 +177,7 @@ bool creditPage(DogState& s, const uint32_t bookHash, const uint32_t position, c
   if (position < entry.nextUncredited) return false;
   entry.nextUncredited = position + 1;
   ++s.totalPages;
+  s.stageReached = static_cast<uint8_t>(stageOf(s));
   for (const Item item : s.equipped) {
     if (isRealItem(item)) ++s.itemPages[itemIndex(item)];
   }
@@ -259,7 +261,7 @@ uint8_t rerollName(const Breed breed, const uint8_t current, const uint32_t roll
   return static_cast<uint8_t>((current + 1 + step) % kNameCount);
 }
 
-TickOutcome tick(DogState& s, const uint32_t now) {
+TickOutcome tick(DogState& s, const uint32_t now, const int32_t utcOffset) {
   TickOutcome out{};
   if (!s.hasDog || now == 0) return out;
 
@@ -286,8 +288,20 @@ TickOutcome tick(DogState& s, const uint32_t now) {
   // Never rewind; a clock that did not advance changes nothing.
   if (now <= s.lastTickTime) return out;
 
-  const uint32_t elapsed = now - s.lastTickTime;
-  s.lastTickTime = now;
+  // Night counts for less: drain time = day seconds + night seconds / divisor.
+  const bool knowsNight = utcOffset != kNoLocalTime;
+  const int64_t localStart = static_cast<int64_t>(s.lastTickTime) + (knowsNight ? utcOffset : 0);
+  const int64_t localEnd = static_cast<int64_t>(now) + (knowsNight ? utcOffset : 0);
+  const uint32_t night = knowsNight ? nightSecondsBefore(localEnd) - nightSecondsBefore(localStart) : 0;
+  const uint32_t wall = now - s.lastTickTime;
+  const uint32_t carry = night % kNightDrainDivisor;
+  const uint32_t elapsed = (wall - night) + night / kNightDrainDivisor;
+  // Frequent ticks at night would round the slow drain away; when the tick ends
+  // asleep, leave the unspent night seconds for the next tick.
+  const bool endsAsleep =
+      carry != 0 && nightSecondsBefore(localEnd) - nightSecondsBefore(localEnd - carry) == carry;
+  s.lastTickTime = endsAsleep ? now - carry : now;
+  if (elapsed == 0) return out;
 
   s.happinessSeconds = s.happinessSeconds > elapsed ? s.happinessSeconds - elapsed : 0;
 
@@ -328,9 +342,27 @@ uint8_t hungerPoints(const DogState& s) { return secondsToPoints(s.hungerSeconds
 uint8_t happinessPoints(const DogState& s) { return secondsToPoints(s.happinessSeconds); }
 
 Stage stageOf(const DogState& s) {
-  if (s.totalPages >= kSeniorPages) return Stage::Senior;
-  if (s.totalPages >= kAdultPages) return Stage::Adult;
-  return Stage::Puppy;
+  Stage byPages = Stage::Puppy;
+  if (s.totalPages >= kSeniorPages) {
+    byPages = Stage::Senior;
+  } else if (s.totalPages >= kAdultPages) {
+    byPages = Stage::Adult;
+  }
+  const uint8_t reached = s.stageReached > 2 ? 2 : s.stageReached;
+  return static_cast<uint8_t>(byPages) >= reached ? byPages : static_cast<Stage>(reached);
+}
+
+uint32_t nightSecondsBefore(const int64_t local) {
+  // Night seconds in local time [0, local): each day has the early hours before
+  // kNightEndHour and the late hours from kNightStartHour.
+  if (local <= 0) return 0;
+  constexpr int64_t kEnd = kNightEndHour * 3600;
+  constexpr int64_t kStart = kNightStartHour * 3600;
+  constexpr int64_t kPerDay = kEnd + (kSecondsPerDay - kStart);
+  const int64_t days = local / kSecondsPerDay;
+  const int64_t inDay = local % kSecondsPerDay;
+  const int64_t partial = (inDay < kEnd ? inDay : kEnd) + (inDay > kStart ? inDay - kStart : 0);
+  return static_cast<uint32_t>(days * kPerDay + partial);  // wraps only after ~200 years
 }
 
 Mood moodOf(const DogState& s) {
@@ -444,11 +476,11 @@ CareResult perform(DogState& s, const CareAction action, const uint32_t now) {
   return CareResult::Ok;
 }
 
-void setSitter(DogState& s, const bool on, const uint32_t now) {
+void setSitter(DogState& s, const bool on, const uint32_t now, const int32_t utcOffset) {
   if (!s.hasDog || s.sitter == on) return;
   if (on) {
     // Settle decay up to the moment the sitter takes over.
-    tick(s, now);
+    tick(s, now, utcOffset);
     if (!s.hasDog) return;
     s.sitter = true;
     s.sitterStart = now;

@@ -29,8 +29,9 @@ class DogStore {
   static constexpr uint32_t MAGIC = 0x31474F44;  // "DOG1"
   // 2: achievement fields appended. 3 and 4: same layout, faster decay.
   // 5: hedgehogDue in what was tail padding (same size, same decay).
+  // 6: stageReached in the last zero byte (same size, same decay).
   // Older versions are still read and their stats rescaled.
-  static constexpr uint16_t VERSION = 5;
+  static constexpr uint16_t VERSION = 6;
 
   static DogStore& instance();
 

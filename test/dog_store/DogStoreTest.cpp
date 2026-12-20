@@ -3,6 +3,7 @@
 
 #include "DogEngine.h"
 #include "DogStore.h"
+#include "activities/reader/ProgressRecord.h"
 
 using namespace dog;
 
@@ -141,4 +142,22 @@ TEST_F(DogStoreTest, TornMemorialAppendIsIgnoredAndRealigned) {
   MemorialRecord out{};
   ASSERT_TRUE(DOG_STORE.readMemorial(MemorialKind::Deceased, 0, out));
   EXPECT_EQ(out.nameIndex, 5);
+}
+
+// A version 5 save, before stageReached existed: rewrite the header version and
+// the CRC of a fresh save the way an older build wrote it.
+TEST_F(DogStoreTest, Version5SaveKeepsTheStageGrownUnderOldThresholds) {
+  DogState& s = DOG_STORE.state();
+  adopt(s, Breed::Husky, 1, kT0);
+  s.totalPages = 250;  // an adult under the old 200-page puppy stage
+  s.stageReached = 0;  // was a zero byte
+  ASSERT_TRUE(DOG_STORE.save());
+  auto& bytes = Storage.data(DogStore::STATE_PATH).bytes;
+  const size_t payload = progress_record::readU16(bytes.data() + 6);
+  progress_record::writeU16(bytes.data() + 4, 5);
+  progress_record::writeU32(bytes.data() + payload + 4, progress_record::crc32(bytes.data(), payload + 4));
+  DOG_STORE.resetForTest();
+  ASSERT_TRUE(DOG_STORE.load());
+  EXPECT_EQ(DOG_STORE.state().stageReached, static_cast<uint8_t>(Stage::Adult));
+  EXPECT_EQ(stageOf(DOG_STORE.state()), Stage::Adult);
 }

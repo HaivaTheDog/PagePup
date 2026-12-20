@@ -2369,6 +2369,11 @@ version is loaded, since padding was never written deliberately. Breed id 7 is
 the hedgehog; name index 41 (Zero) is its only name. `earned` and `everEarned` are bit sets indexed by
 `dog::Achievement` (append only).
 
+Version 6 keeps the size: the last byte (`reserved` in version 5) is now
+`stageReached`, the furthest `dog::Stage` the pet reached (0 puppy, 1 adult,
+2 senior). Loading an older save sets it from that save's pages under the old
+thresholds (200 / 1000), so raising the thresholds never shrinks a grown pet.
+
 `/.crosspoint/dog_cemetery.bin` (dogs that died) and
 `/.crosspoint/dog_retired.bin` (the Farmhouse) are append-only arrays of 16-byte
 `dog::MemorialRecord` values, oldest first. An append first trims a torn

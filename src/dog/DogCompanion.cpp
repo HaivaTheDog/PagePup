@@ -75,7 +75,7 @@ void tickNow() {
   DogState& s = DOG_STORE.state();
   if (!s.hasDog) return;
   const uint32_t before = s.lastTickTime;
-  const TickOutcome out = tick(s, now());
+  const TickOutcome out = tick(s, now(), localOffsetSeconds());
   if (out.died) {
     LOG_INF(TAG, "Dog %u died after %u days", s.nameIndex, out.record.daysLived);
     DOG_STORE.appendMemorial(out.record);
@@ -148,7 +148,9 @@ Breed nextAdoptionBreed() {
 bool isNight() {
   const LocalClock clock = localClock();
   if (!clock.valid) return false;
-  return clock.minute >= 20 * 60 || clock.minute < 6 * 60;
+  return clock.minute >= kNightStartHour * 60 || clock.minute < kNightEndHour * 60;
 }
+
+int32_t utcOffsetSeconds() { return localOffsetSeconds(); }
 
 }  // namespace dog::app

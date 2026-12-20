@@ -9,8 +9,9 @@ CrossInk scope (`SCOPE.md`: no games), so keep reader-code touch points minimal.
 - Breeds (random on adoption): **Husky**, **Newfoundland**. Breed is an enum so the
   other three (Retriever, Corgi, Shiba) can be added later with art + one table row.
 - Name: picked from a built-in list; button re-roll on adoption.
-- Growth by lifetime pages read with this dog: **Puppy** 0–199, **Adult** 200–999,
-  **Senior** 1,000+.
+- Growth by lifetime pages read with this dog: **Puppy** 0–399, **Adult** 400–1,199,
+  **Senior** 1,200+. A pet never grows backwards: the save keeps the furthest stage
+  reached (`stageReached`, save version 6), so retuning the thresholds is safe.
 - Stats: Hunger 0–100, Happiness 0–100. Both decay **150/day** (full to empty in
   16 hours; see section 16) (computed from elapsed trusted time on boot/wake and
   while running).
@@ -45,7 +46,7 @@ CrossInk scope (`SCOPE.md`: no games), so keep reader-code touch points minimal.
 
 ## 5. Page Biscuits
 
-- +1 biscuit for every 2 page turns that move past the furthest page previously reached in that
+- +1 biscuit for every page turn that move past the furthest page previously reached in that
   book **and** the previous page was shown ≥ 3 s. Re-reading earns nothing.
 - No anti-farming beyond that (font-size re-pagination etc. is accepted).
 - Wallet cap: **250** biscuits. Pages read at the cap still count toward growth.
@@ -220,7 +221,7 @@ that are about reading rather than outfits.
 - **Decay:** 150 points a day (`kSecondsPerPoint` 576): a full pet is empty after
   16 hours, then starves (Hungry, sad pose) and dies 24 hours after reaching
   zero, 40 hours from full. A fresh pet at 80 runs out in about 13 hours.
-- **Earning:** 1 biscuit per 2 new pages (`kPagesPerBiscuit`; was 5, then 3), counted from the
+- **Earning:** 1 biscuit per new page (`kPagesPerBiscuit`; tried 5, 3 and 2 per biscuit), counted from the
   pet's lifetime page total so no extra save field is needed.
 - **No reading drain.** An earlier build drained stats 6x as fast while reading;
   it was dropped as too punishing next to the faster base decay.
@@ -303,3 +304,16 @@ A rare pet earned by reading, never rolled at random (`Breed::Hedgehog` = 7).
   are the stand poses on the 64x64 canvas; the 16x16 breed icon is hand-drawn.
   Smaller than the dogs on purpose.
 - Decay, care, biscuits and achievements are the same as for a dog.
+
+## 20. Night sleep and the longer puppy stage
+
+- From 20:00 to 06:00 local time (`kNightStartHour`, `kNightEndHour`, Settings
+  clock offset) the pet sleeps and hunger, happiness and the starving clock run
+  4 times slower (`kNightDrainDivisor`). Ten night hours cost 2.5 hours of drain,
+  so a full pet lasts about 16 waking hours plus the night.
+- `tick()` takes the UTC offset; without one (`kNoLocalTime`) there is no night.
+  Unspent night seconds carry to the next tick so frequent ticks stay exact.
+- Puppy until 400 pages (was 200), adult until 1,200 (was 1,000).
+- Save version 6 stores `stageReached`. Older saves get it from the old
+  thresholds, so a pet that was already grown stays grown.
+- One biscuit per new page again; the faster daytime drain stays.

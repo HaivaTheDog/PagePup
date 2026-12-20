@@ -78,21 +78,29 @@ constexpr uint32_t kSecondsPerPoint = kSecondsPerDay / kPointsPerDay;
 constexpr uint8_t kStatMaxPoints = 100;
 constexpr uint32_t kStatMaxSeconds = kStatMaxPoints * kSecondsPerPoint;
 constexpr uint8_t kAdoptStartPoints = 80;
-// Death after 24 hours continuously at 0 hunger (40 hours from full).
+// Death after 24 hours continuously at 0 hunger (40 hours from full), counted
+// in drain time: night hours count for less (see kNightDrainDivisor).
 constexpr uint32_t kStarveDeathSeconds = 24u * 3600u;
+// The pet sleeps from kNightStartHour to kNightEndHour local time. Asleep,
+// hunger, happiness and the starving clock run kNightDrainDivisor times slower.
+constexpr uint32_t kNightStartHour = 20;
+constexpr uint32_t kNightEndHour = 6;
+constexpr uint32_t kNightDrainDivisor = 4;
 
 // --- Mood thresholds (points) ---------------------------------------------
 constexpr uint8_t kHappyMoodMin = 60;
 
 // --- Growth (lifetime pages with this dog) --------------------------------
-constexpr uint32_t kAdultPages = 200;
-constexpr uint32_t kSeniorPages = 1000;
+// A pet never grows backwards: DogState::stageReached keeps its furthest stage
+// when these change.
+constexpr uint32_t kAdultPages = 400;
+constexpr uint32_t kSeniorPages = 1200;
 
 // --- Economy ---------------------------------------------------------------
 constexpr uint16_t kWalletCap = 250;
 constexpr uint32_t kPageDwellMs = 3000;
 // One biscuit for every this many new pages read with the current pet.
-constexpr uint32_t kPagesPerBiscuit = 2;
+constexpr uint32_t kPagesPerBiscuit = 1;
 
 constexpr uint16_t kFeedCost = 8;
 constexpr uint8_t kFeedHunger = 25;

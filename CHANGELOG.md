@@ -19,7 +19,9 @@
 - The Pet & Brush cooldown message names your pet and says how many minutes are left.
 - Farmhouse is now called The Farmhouse.
 - Pets need more attention: a full pet is empty after 16 hours and dies after a further day without food.
-- Biscuits are scarcer: one for every 2 new pages instead of every page. Pet & Brush can be used every 2 hours instead of 4.
+- Pet & Brush can be used every 2 hours instead of 4.
+- Your pet sleeps from 20:00 to 06:00 and gets hungry and sad four times more slowly overnight.
+- The puppy stage lasts until 400 pages (was 200) and the adult stage until 1,200 (was 1,000). A pet that has already grown up stays grown.
 - The biscuit wallet holds 250 instead of 150.
 
 ### Fixed

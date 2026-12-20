@@ -154,6 +154,51 @@ TEST(DogDecay, FullToEmptyInSixteenHoursThenDeadADayLater) {
   EXPECT_TRUE(tick(s, kT0 + 40 * kHour).died);
 }
 
+// kT0 is 08:00 UTC; with a UTC offset of 0 the night is 20:00 to 06:00.
+TEST(DogNight, DrainsAQuarterAsFastWhileAsleep) {
+  static_assert(kNightStartHour == 20 && kNightEndHour == 6 && kNightDrainDivisor == 4, "night rules");
+  DogState s = freshDog();
+  s.hungerSeconds = kStatMaxSeconds;
+  s.happinessSeconds = kStatMaxSeconds;
+  tick(s, kT0 + 12 * kHour, 0);  // 08:00 to 20:00: all day
+  EXPECT_EQ(s.hungerSeconds, kStatMaxSeconds - 12 * kHour);
+  tick(s, kT0 + 22 * kHour, 0);  // 20:00 to 06:00: ten hours asleep count as 2.5
+  EXPECT_EQ(s.hungerSeconds, kStatMaxSeconds - 12 * kHour - 10 * kHour / 4);
+  EXPECT_EQ(s.happinessSeconds, s.hungerSeconds);
+}
+
+TEST(DogNight, FollowsTheLocalClock) {
+  // Four hours east of UTC, 08:00 UTC is noon: eight hours later is 20:00 local.
+  DogState s = freshDog();
+  s.hungerSeconds = kStatMaxSeconds;
+  tick(s, kT0 + 8 * kHour, 4 * 3600);
+  EXPECT_EQ(s.hungerSeconds, kStatMaxSeconds - 8 * kHour);
+  tick(s, kT0 + 9 * kHour, 4 * 3600);  // the first hour asleep
+  EXPECT_EQ(s.hungerSeconds, kStatMaxSeconds - 8 * kHour - kHour / 4);
+}
+
+TEST(DogNight, ManySmallTicksAtNightMatchOneBigTick) {
+  DogState a = freshDog();
+  DogState b = freshDog();
+  a.hungerSeconds = b.hungerSeconds = kStatMaxSeconds;
+  const uint32_t dusk = kT0 + 12 * kHour;
+  tick(a, dusk, 0);
+  tick(b, dusk, 0);
+  for (uint32_t t = dusk; t <= dusk + 10 * kHour; t += 7) tick(a, t, 0);
+  tick(b, dusk + 10 * kHour, 0);
+  EXPECT_NEAR(static_cast<double>(a.hungerSeconds), static_cast<double>(b.hungerSeconds), kNightDrainDivisor);
+}
+
+TEST(DogNight, StarvingClockSlowsDownToo) {
+  // Empty at 20:00: the next 24 hours hold 10 asleep (2.5 of drain time) and
+  // 14 awake, so the pet is 16.5 hours into its 24 and still alive.
+  DogState s = freshDog();
+  s.hungerSeconds = 0;
+  s.lastTickTime = kT0 + 12 * kHour;
+  EXPECT_FALSE(tick(s, kT0 + 36 * kHour, 0).died);
+  EXPECT_EQ(s.starvingSeconds, 14 * kHour + 10 * kHour / 4);
+}
+
 TEST(DogDecay, ManySmallTicksMatchOneBigTick) {
   DogState a = freshDog();
   DogState b = freshDog();
@@ -337,17 +382,15 @@ TEST(DogCare, PetIsFreeWithTwoHourCooldown) {
 
 // ---- Reading -----------------------------------------------------------------
 
-TEST(DogReading, OneBiscuitPerTwoPagesWithDwell) {
-  static_assert(kPagesPerBiscuit == 2, "one biscuit every 2 new pages");
+TEST(DogReading, OneBiscuitPerPageWithDwell) {
+  static_assert(kPagesPerBiscuit == 1, "one biscuit every new page");
   DogState s = freshDog();
   PageCreditTracker t;
-  EXPECT_EQ(readPages(s, t, 1, 1), 1u);
-  EXPECT_EQ(s.biscuits, 0);
-  EXPECT_EQ(readPages(s, t, 1, 1, 1), 1u);
-  EXPECT_EQ(s.biscuits, 1);
-  EXPECT_EQ(readPages(s, t, 1, 18, 2), 18u);
-  EXPECT_EQ(s.biscuits, 10);
-  EXPECT_EQ(s.totalPages, 20u);
+  EXPECT_EQ(readPages(s, t, 1, 3), 3u);
+  EXPECT_EQ(s.biscuits, 3);
+  EXPECT_EQ(readPages(s, t, 1, 18, 3), 18u);
+  EXPECT_EQ(s.biscuits, 21);
+  EXPECT_EQ(s.totalPages, 21u);
 }
 
 TEST(DogReading, FastFlippingEarnsNothing) {
@@ -411,17 +454,36 @@ TEST(DogReading, EquippedItemsTrackFavorite) {
 // ---- Growth & retirement ---------------------------------------------------
 
 TEST(DogGrowth, StageThresholds) {
+  static_assert(kAdultPages == 400 && kSeniorPages == 1200, "puppy until 400 pages, adult until 1200");
   DogState s = freshDog();
-  s.totalPages = 199;
+  s.totalPages = kAdultPages - 1;
   EXPECT_EQ(stageOf(s), Stage::Puppy);
-  s.totalPages = 200;
+  s.totalPages = kAdultPages;
   EXPECT_EQ(stageOf(s), Stage::Adult);
-  s.totalPages = 999;
+  s.totalPages = kSeniorPages - 1;
   EXPECT_EQ(stageOf(s), Stage::Adult);
   EXPECT_FALSE(canRetire(s));
-  s.totalPages = 1000;
+  s.totalPages = kSeniorPages;
   EXPECT_EQ(stageOf(s), Stage::Senior);
   EXPECT_TRUE(canRetire(s));
+}
+
+TEST(DogGrowth, NeverGrowsBackwards) {
+  // A pet that grew up under lower thresholds keeps its stage.
+  DogState s = freshDog();
+  s.totalPages = 250;
+  s.stageReached = static_cast<uint8_t>(Stage::Adult);
+  EXPECT_EQ(stageOf(s), Stage::Adult);
+  PageCreditTracker t;
+  readPages(s, t, 1, 1);
+  EXPECT_EQ(stageOf(s), Stage::Adult);
+  EXPECT_EQ(s.stageReached, static_cast<uint8_t>(Stage::Adult));
+  // Reading records growth as it happens; a new pet starts over.
+  DogState p = freshDog();
+  readPages(p, t, 2, kAdultPages);
+  EXPECT_EQ(p.stageReached, static_cast<uint8_t>(Stage::Adult));
+  adopt(p, Breed::Corgi, 1, kT0);
+  EXPECT_EQ(stageOf(p), Stage::Puppy);
 }
 
 TEST(DogGrowth, RetirementKeepsItemsAndBiscuits) {
@@ -585,10 +647,10 @@ TEST(DogAchievements, PagesAndGrowth) {
   EXPECT_FALSE(hasEarned(s, Achievement::Pages100));
   readPages(s, t, 2, 1);
   EXPECT_TRUE(hasEarned(s, Achievement::Pages100));
-  readPages(s, t, 3, 100);
+  readPages(s, t, 3, kAdultPages - 100);
   EXPECT_TRUE(hasEarned(s, Achievement::GrownUp));
   EXPECT_FALSE(hasEarned(s, Achievement::Pages500));
-  readPages(s, t, 4, 800);
+  readPages(s, t, 4, kSeniorPages - kAdultPages);
   EXPECT_TRUE(hasEarned(s, Achievement::Pages500));
   EXPECT_TRUE(hasEarned(s, Achievement::Pages1000));
   EXPECT_TRUE(hasEarned(s, Achievement::Senior));
