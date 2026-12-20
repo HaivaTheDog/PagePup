@@ -66,7 +66,7 @@
       </p>
       <p class="note">PagePup is made for the <strong>Xteink X3</strong>. It replaces your reader's software with
         <a href="https://github.com/uxjulia/CrossInk">CrossInk</a> plus PagePup, so everything else works like CrossInk does.
-        Your books stay where they are.</p>
+        Your books stay where they are. <a href="#why-firmware">Why a whole firmware?</a></p>
 
       <h3>Install, step by step</h3>
       <ol class="steps">
@@ -104,6 +104,11 @@
 
     <section id="faq" class="wrap">
       <h2>Questions</h2>
+      <details id="why-firmware">
+        <summary>Why do I install a whole new firmware just for a pet?</summary>
+        <p>Your reader can't add apps. Xteink's own software has no way to add them, and the add-ons (plugins) in CrossInk can only fetch books or pictures from the internet. They can't draw their own screens, react to buttons, or keep a pet fed while you read.</p>
+        <p>So PagePup comes built into the reader's software: it is <a href="https://github.com/uxjulia/CrossInk">CrossInk</a>, a popular free firmware for Xteink readers, with the pet added. Everything else works exactly like CrossInk, your books stay put, and installing takes a few minutes from the SD card. You can switch back to plain CrossInk later the same way, or to Xteink's own software by following CrossInk's install guide.</p>
+      </details>
       <details>
         <summary>Does it work on my reader?</summary>
         <p>PagePup is made for and tested on the Xteink X3. Other readers aren't supported yet.</p>
@@ -140,6 +145,14 @@
   </footer>
 
   <script>
+    // "Why a whole firmware?" opens its answer.
+    function openLinked() {
+      var el = location.hash && document.querySelector(location.hash);
+      if (el && el.tagName === 'DETAILS') el.open = true;
+    }
+    window.addEventListener('hashchange', openLinked);
+    openLinked();
+
     // Show the newest release; the buttons already point at it.
     fetch('https://api.github.com/repos/HaivaTheDog/PagePup/releases/latest')
       .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })

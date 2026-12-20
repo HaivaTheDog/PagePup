@@ -36,6 +36,10 @@ Each adoption picks one of five breeds at random: Husky, Newfoundland, Dalmatian
 
 Every breed has 15 drawings: 3 ages, each in 5 poses (stand, sit, happy, sad and sleep).
 
+## Why a whole firmware?
+
+E-readers like the X3 can't add apps. Xteink's own software has no way to add them, and CrossInk's plugins can only fetch books or pictures from the internet: they can't draw screens, react to buttons or keep a pet fed while you read. So PagePup is built into the reader's software: it is [CrossInk](https://github.com/uxjulia/CrossInk) with the pet added. Everything else works exactly like CrossInk, your books stay on the card, and you can switch back to plain CrossInk the same way you installed PagePup (or to Xteink's own software by following CrossInk's install guide).
+
 ## Install
 
 **The easy way:** follow the step-by-step guide on the [PagePup website](https://haivathedog.github.io/PagePup/).

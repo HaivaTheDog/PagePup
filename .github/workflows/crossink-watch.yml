@@ -1,0 +1,42 @@
+# Once a week, checks whether CrossInk (the reader software PagePup is built on)
+# has a new stable release, and opens an issue here when it does. See
+# MAINTAINING.md, "Updating to a new CrossInk".
+#
+# .github/crossink-version holds the CrossInk release PagePup is on. Update it
+# after merging a new CrossInk and the reminders stop until the next one.
+name: Watch CrossInk
+
+on:
+  schedule:
+    - cron: "17 15 * * 1"  # Mondays
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Compare with CrossInk's newest release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ours=$(tr -d '[:space:]' < .github/crossink-version)
+          latest=$(gh api repos/uxjulia/CrossInk/releases/latest --jq .tag_name)
+          echo "PagePup is on CrossInk $ours; CrossInk's newest release is $latest"
+          if [ "$latest" = "$ours" ]; then
+            exit 0
+          fi
+          title="CrossInk $latest is out"
+          if gh issue list --repo "$GITHUB_REPOSITORY" --state all --search "\"$title\" in:title" --json number --jq 'length' | grep -qv '^0$'; then
+            echo "Already reported."
+            exit 0
+          fi
+          gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body "CrossInk, the reader software PagePup is built on, released **$latest** (PagePup is on $ours).
+
+          What's new: https://github.com/uxjulia/CrossInk/releases/tag/$latest
+
+          Nothing breaks if PagePup stays where it is. To bring the update in, follow **Updating to a new CrossInk** in MAINTAINING.md, then set \`.github/crossink-version\` to \`$latest\` and close this issue."
