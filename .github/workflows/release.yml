@@ -64,7 +64,8 @@ jobs:
 
       - name: Check the game settings
         run: |
-          python -m pip install --quiet pyyaml pillow
+          # The PlatformIO penv (first on PATH) is a uv venv without pip.
+          uv pip install --quiet --python "$(command -v python)" pyyaml pillow
           python scripts/gen_pagepup_tuning.py
 
       - name: Set the version
