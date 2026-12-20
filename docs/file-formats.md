@@ -2374,6 +2374,12 @@ Version 6 keeps the size: the last byte (`reserved` in version 5) is now
 2 senior). Loading an older save sets it from that save's pages under the old
 thresholds (200 / 1000), so raising the thresholds never shrinks a grown pet.
 
+Version 7 appends `secondsPerPoint` (`uint32_t` LE) after `stageReached`, so the
+file is 4 bytes longer. It records the decay rate the stat seconds were saved at;
+a build with another rate rescales hunger and happiness on load. Version 2 to 6
+files (the shorter size) are still read with their fixed rates (v2 50, v3 100,
+v4 to v6 150 points a day).
+
 `/.crosspoint/dog_cemetery.bin` (dogs that died) and
 `/.crosspoint/dog_retired.bin` (the Farmhouse) are append-only arrays of 16-byte
 `dog::MemorialRecord` values, oldest first. An append first trims a torn

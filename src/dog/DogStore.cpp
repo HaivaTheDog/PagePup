@@ -18,8 +18,12 @@ constexpr size_t TRAILER_BYTES = 8;
 constexpr size_t PAYLOAD_BYTES = HEADER_BYTES + sizeof(dog::DogState);
 constexpr size_t FILE_BYTES = PAYLOAD_BYTES + TRAILER_BYTES;
 static_assert(PAYLOAD_BYTES <= 0xFFFF, "payload size is stored as u16");
-// Version 5 put hedgehogDue in what was tail padding; the size must not move.
-static_assert(sizeof(dog::DogState) == offsetof(dog::DogState, stageReached) + 1, "DogState gained tail padding");
+// Versions 2 to 6 end after stageReached; version 7 appends secondsPerPoint.
+constexpr size_t STATE_BYTES_V6 = offsetof(dog::DogState, stageReached) + 1;
+static_assert(offsetof(dog::DogState, secondsPerPoint) == STATE_BYTES_V6, "secondsPerPoint must follow stageReached");
+static_assert(sizeof(dog::DogState) == STATE_BYTES_V6 + 4, "DogState gained tail padding");
+constexpr size_t PAYLOAD_BYTES_V6 = HEADER_BYTES + STATE_BYTES_V6;
+constexpr size_t FILE_BYTES_V6 = PAYLOAD_BYTES_V6 + TRAILER_BYTES;
 
 // Version 1 had no achievement fields. They were appended, so a version 1
 // state is the prefix of DogState that ends where `earned` starts.
@@ -27,9 +31,9 @@ constexpr uint16_t VERSION_V1 = 1;
 constexpr size_t STATE_BYTES_V1 = offsetof(dog::DogState, earned);
 constexpr size_t PAYLOAD_BYTES_V1 = HEADER_BYTES + STATE_BYTES_V1;
 constexpr size_t FILE_BYTES_V1 = PAYLOAD_BYTES_V1 + TRAILER_BYTES;
-// Older versions decayed more slowly; their stored seconds are rescaled so the
-// pet keeps the same number of points. Returns 0 for an unknown version.
-uint32_t secondsPerPointFor(const uint16_t version) {
+// The decay rate older versions saved at (version 7 stores its own). Returns 0
+// for an unknown version.
+uint32_t legacySecondsPerPoint(const uint16_t version) {
   switch (version) {
     case 1:
       return dog::kSecondsPerDay / 20;
@@ -39,8 +43,8 @@ uint32_t secondsPerPointFor(const uint16_t version) {
       return dog::kSecondsPerDay / 100;
     case 4:
     case 5:
-    case DogStore::VERSION:
-      return dog::kSecondsPerPoint;
+    case 6:
+      return dog::kSecondsPerDay / 150;
     default:
       return 0;
   }
@@ -63,7 +67,8 @@ SlotInfo readSlot(const char* path, dog::DogState* out) {
   if (!Storage.openFileForRead(TAG, path, file)) return info;
   const size_t size = file.fileSize();
   const bool v1 = size == FILE_BYTES_V1;
-  if (size != FILE_BYTES && !v1) {
+  const bool legacy = size == FILE_BYTES_V6;  // versions 2 to 6
+  if (size != FILE_BYTES && !v1 && !legacy) {
     LOG_ERR(TAG, "%s has unexpected size %u", path, static_cast<unsigned>(size));
     file.close();
     return info;
@@ -74,9 +79,11 @@ SlotInfo readSlot(const char* path, dog::DogState* out) {
     LOG_ERR(TAG, "Short read of %s", path);
     return info;
   }
-  const size_t payload = v1 ? PAYLOAD_BYTES_V1 : PAYLOAD_BYTES;
+  const size_t payload = v1 ? PAYLOAD_BYTES_V1 : (legacy ? PAYLOAD_BYTES_V6 : PAYLOAD_BYTES);
   const uint16_t version = progress_record::readU16(gScratch + 4);
-  const bool versionOk = v1 ? version == VERSION_V1 : (version != VERSION_V1 && secondsPerPointFor(version) != 0);
+  const bool versionOk = v1       ? version == VERSION_V1
+                         : legacy ? (version >= 2 && version <= 6)
+                                  : version == DogStore::VERSION;
   if (progress_record::readU32(gScratch) != DogStore::MAGIC || !versionOk ||
       progress_record::readU16(gScratch + 6) != payload) {
     LOG_ERR(TAG, "%s has an unknown header", path);
@@ -90,7 +97,7 @@ SlotInfo readSlot(const char* path, dog::DogState* out) {
   info.seq = progress_record::readU32(gScratch + payload);
   if (out) {
     *out = dog::DogState{};
-    memcpy(out, gScratch + HEADER_BYTES, v1 ? STATE_BYTES_V1 : sizeof(dog::DogState));
+    memcpy(out, gScratch + HEADER_BYTES, v1 ? STATE_BYTES_V1 : (legacy ? STATE_BYTES_V6 : sizeof(dog::DogState)));
     if (version < 5) {
       // Before version 5 these bytes were padding: never trust them.
       out->hedgehogDue = 0;
@@ -101,13 +108,16 @@ SlotInfo readSlot(const char* path, dog::DogState* out) {
       // pages) so a later puppy stage does not shrink a grown pet.
       out->stageReached = out->totalPages >= 1000 ? 2 : (out->totalPages >= 200 ? 1 : 0);
     }
-    if (secondsPerPointFor(version) != dog::kSecondsPerPoint) {
-      // Same points, new decay rate.
-      const uint32_t oldPerPoint = secondsPerPointFor(version);
+    uint32_t oldPerPoint = version < DogStore::VERSION ? legacySecondsPerPoint(version) : out->secondsPerPoint;
+    if (oldPerPoint == 0 || oldPerPoint > dog::kSecondsPerDay) oldPerPoint = dog::kSecondsPerPoint;  // damaged
+    if (oldPerPoint != dog::kSecondsPerPoint) {
+      // Same points, new decay rate (an older save or a retuned build).
       out->hungerSeconds = out->hungerSeconds / oldPerPoint * dog::kSecondsPerPoint;
       out->happinessSeconds = out->happinessSeconds / oldPerPoint * dog::kSecondsPerPoint;
-      LOG_INF(TAG, "Upgraded %s from save version %u", path, static_cast<unsigned>(version));
+      LOG_INF(TAG, "Rescaled %s from %u to %u seconds per point", path, static_cast<unsigned>(oldPerPoint),
+              static_cast<unsigned>(dog::kSecondsPerPoint));
     }
+    out->secondsPerPoint = dog::kSecondsPerPoint;
     if (v1) {
       // No achievement fields yet: the well-fed week starts counting now.
       out->wellFedSince = out->hungerSeconds > 0 ? out->lastTickTime : 0;
@@ -196,6 +206,7 @@ bool DogStore::save() {
   progress_record::writeU32(gScratch, MAGIC);
   progress_record::writeU16(gScratch + 4, VERSION);
   progress_record::writeU16(gScratch + 6, static_cast<uint16_t>(PAYLOAD_BYTES));
+  state_.secondsPerPoint = dog::kSecondsPerPoint;
   memcpy(gScratch + HEADER_BYTES, &state_, sizeof(dog::DogState));
   progress_record::writeU32(gScratch + PAYLOAD_BYTES, seq);
   progress_record::writeU32(gScratch + PAYLOAD_BYTES + 4, progress_record::crc32(gScratch, PAYLOAD_BYTES + 4));

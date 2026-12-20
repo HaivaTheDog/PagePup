@@ -67,6 +67,11 @@ struct DogState {
   // The furthest Stage this pet reached, so changing the growth thresholds never
   // turns a grown pet back into a puppy.
   uint8_t stageReached;
+
+  // --- Save version 7: appended ---
+  // The decay rate the stat seconds were saved at. Loading at another rate
+  // (a retuned build) rescales them so the pet keeps the same points.
+  uint32_t secondsPerPoint;
 };
 
 static_assert(std::is_trivially_copyable_v<DogState>, "DogState is persisted as raw bytes");

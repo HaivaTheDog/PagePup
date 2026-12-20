@@ -1,0 +1,39 @@
+# Fixed game numbers for the host tests (test/dog_engine and test/dog_store).
+# The tests check the rules against these, so changing pagepup-tuning.yaml
+# never breaks them. Keep this file as it is unless a rule itself changes.
+# --- Hunger and happiness -----------------------------------------------------
+decay_points_per_day: 150     # points lost per awake day (100 = full). 150 empties a full pet in 16 hours.
+starve_death_hours: 24        # hours at zero hunger before the pet dies (night hours count for less).
+adopt_start_points: 80        # hunger and happiness a new pet starts with.
+
+# --- Sleep ----------------------------------------------------------------------
+night_start_hour: 20          # the pet falls asleep at this hour (0-23, reader's local time).
+night_end_hour: 6             # ...and wakes up at this hour.
+night_drain_divisor: 4        # asleep, everything drains this many times slower (1 = no difference).
+
+# --- Biscuits ----------------------------------------------------------------------
+pages_per_biscuit: 1          # new pages read for each biscuit.
+biscuits_per_finished_book: 0 # bonus biscuits the first time each book is finished.
+wallet_cap: 250               # most biscuits you can hold.
+page_dwell_seconds: 3         # seconds a page must stay on screen to count.
+
+# --- Care ------------------------------------------------------------------------------
+feed_cost: 8
+feed_hunger: 25
+treat_cost: 12
+treat_hunger: 10
+treat_happiness: 25
+play_cost: 10
+play_happiness: 30
+play_hunger_cost: 5           # playing makes the pet this much hungrier.
+pet_happiness: 5              # Pet & Brush is free...
+pet_cooldown_hours: 2         # ...once every this many hours.
+
+# --- Growing up -----------------------------------------------------------------------
+adult_pages: 400              # pages read together before the puppy becomes an adult.
+senior_pages: 1200            # ...and before it becomes a senior (seniors can retire).
+
+# --- Surprises (rare pets and names) --------------------------------------------
+chameleon_odds: 100           # 1 in this many adoptions is a chameleon.
+special_name_odds: 10         # 1 in this many Huskies is Haiva, and Newfoundlands Grim.
+pet_rock_deaths: 3            # pets lost in a row before the shelter hands over a pet rock.

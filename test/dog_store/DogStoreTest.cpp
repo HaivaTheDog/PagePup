@@ -1,6 +1,8 @@
 #include <HalStorage.h>
 #include <gtest/gtest.h>
 
+#include <cstring>
+
 #include "DogEngine.h"
 #include "DogStore.h"
 #include "activities/reader/ProgressRecord.h"
@@ -144,20 +146,49 @@ TEST_F(DogStoreTest, TornMemorialAppendIsIgnoredAndRealigned) {
   EXPECT_EQ(out.nameIndex, 5);
 }
 
-// A version 5 save, before stageReached existed: rewrite the header version and
-// the CRC of a fresh save the way an older build wrote it.
+// Rewrites the newest save the way an older build wrote it: versions 2 to 6
+// stop before secondsPerPoint.
+static void downgradeSave(const uint16_t version) {
+  auto& bytes = Storage.data(DogStore::STATE_PATH).bytes;
+  const size_t payload = progress_record::readU16(bytes.data() + 6);
+  const size_t oldPayload = payload - sizeof(uint32_t);
+  // Drop secondsPerPoint (the last 4 state bytes), keep the 8-byte trailer.
+  bytes.erase(bytes.begin() + oldPayload, bytes.begin() + payload);
+  progress_record::writeU16(bytes.data() + 4, version);
+  progress_record::writeU16(bytes.data() + 6, static_cast<uint16_t>(oldPayload));
+  progress_record::writeU32(bytes.data() + oldPayload + 4, progress_record::crc32(bytes.data(), oldPayload + 4));
+}
+
 TEST_F(DogStoreTest, Version5SaveKeepsTheStageGrownUnderOldThresholds) {
   DogState& s = DOG_STORE.state();
   adopt(s, Breed::Husky, 1, kT0);
   s.totalPages = 250;  // an adult under the old 200-page puppy stage
   s.stageReached = 0;  // was a zero byte
+  s.hungerSeconds = 40 * (kSecondsPerDay / 150);
   ASSERT_TRUE(DOG_STORE.save());
-  auto& bytes = Storage.data(DogStore::STATE_PATH).bytes;
-  const size_t payload = progress_record::readU16(bytes.data() + 6);
-  progress_record::writeU16(bytes.data() + 4, 5);
-  progress_record::writeU32(bytes.data() + payload + 4, progress_record::crc32(bytes.data(), payload + 4));
+  downgradeSave(5);
   DOG_STORE.resetForTest();
   ASSERT_TRUE(DOG_STORE.load());
   EXPECT_EQ(DOG_STORE.state().stageReached, static_cast<uint8_t>(Stage::Adult));
   EXPECT_EQ(stageOf(DOG_STORE.state()), Stage::Adult);
+  EXPECT_EQ(hungerPoints(DOG_STORE.state()), 40);
+  EXPECT_EQ(DOG_STORE.state().secondsPerPoint, kSecondsPerPoint);
+}
+
+TEST_F(DogStoreTest, SaveFromABuildWithAnotherDecayRateKeepsItsPoints) {
+  DogState& s = DOG_STORE.state();
+  adopt(s, Breed::Husky, 1, kT0);
+  ASSERT_TRUE(DOG_STORE.save());
+  // Pretend a build decaying at 300 points a day wrote 60 hunger points.
+  auto& bytes = Storage.data(DogStore::STATE_PATH).bytes;
+  DogState saved{};
+  memcpy(&saved, bytes.data() + 8, sizeof(saved));
+  saved.secondsPerPoint = kSecondsPerDay / 300;
+  saved.hungerSeconds = 60 * saved.secondsPerPoint;
+  memcpy(bytes.data() + 8, &saved, sizeof(saved));
+  const size_t payload = progress_record::readU16(bytes.data() + 6);
+  progress_record::writeU32(bytes.data() + payload + 4, progress_record::crc32(bytes.data(), payload + 4));
+  DOG_STORE.resetForTest();
+  ASSERT_TRUE(DOG_STORE.load());
+  EXPECT_EQ(hungerPoints(DOG_STORE.state()), 60);
 }

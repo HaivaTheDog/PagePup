@@ -528,6 +528,7 @@ LootOutcome onBookCompleted(DogState& s, const uint32_t bookHash, const uint32_t
     return out;
   }
   markPaid(s, bookHash);
+  addBiscuits(s, kBiscuitsPerBook);
   if (s.booksFinished < 0xFFFF) ++s.booksFinished;
   awardProgress(s);
   out.item = rollItem(roll);

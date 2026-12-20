@@ -1,9 +1,12 @@
 #pragma once
 
+#include <PagePupTuning.h>
+
 #include <cstdint>
 
 // Read-to-feed dog companion: shared enums and tuning constants.
-// See docs/dog-companion.md for the agreed rules these numbers encode.
+// The game numbers come from pagepup-tuning.yaml (via the generated
+// PagePupTuning.h); see docs/dog-companion.md for the rules they encode.
 namespace dog {
 
 // Ids are persisted: append new breeds, never renumber.
@@ -21,9 +24,9 @@ constexpr uint8_t kBreedCount = 8;
 // Breeds an ordinary adoption picks from (the dogs).
 constexpr uint8_t kDogBreedCount = 5;
 // An adoption roll is a chameleon one time in this many.
-constexpr uint32_t kChameleonOdds = 100;
+constexpr uint32_t kChameleonOdds = tuning::kChameleonOdds;
 // Deaths in a row, with no retirement between them, that earn a pet rock.
-constexpr uint8_t kPetRockDeaths = 3;
+constexpr uint8_t kPetRockDeaths = tuning::kPetRockDeaths;
 
 constexpr bool isPetRock(const Breed breed) { return breed == Breed::PetRock; }
 constexpr bool isHedgehog(const Breed breed) { return breed == Breed::Hedgehog; }
@@ -69,23 +72,23 @@ constexpr Slot slotOf(const Item item) { return static_cast<Slot>((static_cast<u
 constexpr uint8_t itemIndex(const Item item) { return static_cast<uint8_t>(item) - 1; }
 
 // --- Time & stats ---------------------------------------------------------
-// Stats decay 150 points/day (full to empty in 16 hours), i.e. one point every
-// 576 s. They are stored as "seconds of stat remaining" so decay is exact
-// integer math with no drift. Older saves used other rates; DogStore rescales.
+// Stats decay kPointsPerDay points per awake day (150: full to empty in 16
+// hours). They are stored as "seconds of stat remaining" so decay is exact
+// integer math with no drift. Saves record the rate; DogStore rescales.
 constexpr uint32_t kSecondsPerDay = 86400;
-constexpr uint32_t kPointsPerDay = 150;
+constexpr uint32_t kPointsPerDay = tuning::kPointsPerDay;
 constexpr uint32_t kSecondsPerPoint = kSecondsPerDay / kPointsPerDay;
 constexpr uint8_t kStatMaxPoints = 100;
 constexpr uint32_t kStatMaxSeconds = kStatMaxPoints * kSecondsPerPoint;
-constexpr uint8_t kAdoptStartPoints = 80;
+constexpr uint8_t kAdoptStartPoints = tuning::kAdoptStartPoints;
 // Death after 24 hours continuously at 0 hunger (40 hours from full), counted
 // in drain time: night hours count for less (see kNightDrainDivisor).
-constexpr uint32_t kStarveDeathSeconds = 24u * 3600u;
+constexpr uint32_t kStarveDeathSeconds = tuning::kStarveDeathSeconds;
 // The pet sleeps from kNightStartHour to kNightEndHour local time. Asleep,
 // hunger, happiness and the starving clock run kNightDrainDivisor times slower.
-constexpr uint32_t kNightStartHour = 20;
-constexpr uint32_t kNightEndHour = 6;
-constexpr uint32_t kNightDrainDivisor = 4;
+constexpr uint32_t kNightStartHour = tuning::kNightStartHour;
+constexpr uint32_t kNightEndHour = tuning::kNightEndHour;
+constexpr uint32_t kNightDrainDivisor = tuning::kNightDrainDivisor;
 
 // --- Mood thresholds (points) ---------------------------------------------
 constexpr uint8_t kHappyMoodMin = 60;
@@ -93,30 +96,32 @@ constexpr uint8_t kHappyMoodMin = 60;
 // --- Growth (lifetime pages with this dog) --------------------------------
 // A pet never grows backwards: DogState::stageReached keeps its furthest stage
 // when these change.
-constexpr uint32_t kAdultPages = 400;
-constexpr uint32_t kSeniorPages = 1200;
+constexpr uint32_t kAdultPages = tuning::kAdultPages;
+constexpr uint32_t kSeniorPages = tuning::kSeniorPages;
 
 // --- Economy ---------------------------------------------------------------
-constexpr uint16_t kWalletCap = 250;
-constexpr uint32_t kPageDwellMs = 3000;
+constexpr uint16_t kWalletCap = tuning::kWalletCap;
+constexpr uint32_t kPageDwellMs = tuning::kPageDwellMs;
 // One biscuit for every this many new pages read with the current pet.
-constexpr uint32_t kPagesPerBiscuit = 1;
+constexpr uint32_t kPagesPerBiscuit = tuning::kPagesPerBiscuit;
+// Bonus biscuits the first time each book is finished with the current pet.
+constexpr uint16_t kBiscuitsPerBook = tuning::kBiscuitsPerBook;
 
-constexpr uint16_t kFeedCost = 8;
-constexpr uint8_t kFeedHunger = 25;
+constexpr uint16_t kFeedCost = tuning::kFeedCost;
+constexpr uint8_t kFeedHunger = tuning::kFeedHunger;
 constexpr uint8_t kFeedBlockedAbove = 90;
 
-constexpr uint16_t kTreatCost = 12;
-constexpr uint8_t kTreatHunger = 10;
-constexpr uint8_t kTreatHappiness = 25;
+constexpr uint16_t kTreatCost = tuning::kTreatCost;
+constexpr uint8_t kTreatHunger = tuning::kTreatHunger;
+constexpr uint8_t kTreatHappiness = tuning::kTreatHappiness;
 
-constexpr uint16_t kPlayCost = 10;
-constexpr uint8_t kPlayHappiness = 30;
-constexpr uint8_t kPlayHungerCost = 5;
+constexpr uint16_t kPlayCost = tuning::kPlayCost;
+constexpr uint8_t kPlayHappiness = tuning::kPlayHappiness;
+constexpr uint8_t kPlayHungerCost = tuning::kPlayHungerCost;
 constexpr uint8_t kPlayBlockedAbove = 90;
 
-constexpr uint8_t kPetHappiness = 5;
-constexpr uint32_t kPetCooldownSeconds = 2u * 3600u;
+constexpr uint8_t kPetHappiness = tuning::kPetHappiness;
+constexpr uint32_t kPetCooldownSeconds = tuning::kPetCooldownSeconds;
 
 // --- Inventory & ledgers ---------------------------------------------------
 constexpr uint8_t kBackpackSize = 6;

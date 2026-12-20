@@ -6,6 +6,7 @@ add_executable(DogEngineTest
 
 target_include_directories(DogEngineTest PRIVATE
   ${REPO_ROOT}/src/dog
+  ${PAGEPUP_TUNING_DIR}
 )
 
 target_link_libraries(DogEngineTest PRIVATE

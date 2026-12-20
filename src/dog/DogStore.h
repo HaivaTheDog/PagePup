@@ -30,8 +30,9 @@ class DogStore {
   // 2: achievement fields appended. 3 and 4: same layout, faster decay.
   // 5: hedgehogDue in what was tail padding (same size, same decay).
   // 6: stageReached in the last zero byte (same size, same decay).
+  // 7: secondsPerPoint appended, so a build with another decay rate rescales.
   // Older versions are still read and their stats rescaled.
-  static constexpr uint16_t VERSION = 6;
+  static constexpr uint16_t VERSION = 7;
 
   static DogStore& instance();
 

@@ -54,3 +54,6 @@ lib/ScalableFont/*.generated.h
 
 # Native simulator device identity (outside its SD root)
 .crossink-device-secret
+
+# Generated from pagepup-tuning.yaml by scripts/gen_pagepup_tuning.py
+include/PagePupTuning.h

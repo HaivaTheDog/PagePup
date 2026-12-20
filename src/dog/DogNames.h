@@ -1,5 +1,7 @@
 #pragma once
 
+#include <PagePupTuning.h>
+
 #include <cstdint>
 
 // Built-in adoption names. Names are proper nouns (content), so they are not
@@ -18,7 +20,7 @@ constexpr uint8_t kNameHaiva = 43;
 constexpr uint8_t kNameTableCount = 44;
 // A Newfoundland is named Grim (a Husky Haiva) one roll in this many: 10%,
 // against 2.5% for any one ordinary name.
-constexpr uint32_t kSpecialNameOdds = 10;
+constexpr uint32_t kSpecialNameOdds = tuning::kSpecialNameOdds;
 
 // Returns the name for an index; out-of-range indices wrap.
 const char* dogName(uint8_t index);

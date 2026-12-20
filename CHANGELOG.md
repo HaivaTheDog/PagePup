@@ -22,6 +22,7 @@
 - Pet & Brush can be used every 2 hours instead of 4.
 - Your pet sleeps from 20:00 to 06:00 and gets hungry and sad four times more slowly overnight.
 - The puppy stage lasts until 400 pages (was 200) and the adult stage until 1,200 (was 1,000). A pet that has already grown up stays grown.
+- "Check for Updates" installs PagePup releases instead of CrossInk ones, and About shows the PagePup version.
 - The biscuit wallet holds 250 instead of 150.
 
 ### Fixed

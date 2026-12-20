@@ -9,6 +9,7 @@ target_include_directories(DogStoreTest PRIVATE
   ${CMAKE_CURRENT_SOURCE_DIR}/stubs
   ${REPO_ROOT}/src
   ${REPO_ROOT}/src/dog
+  ${PAGEPUP_TUNING_DIR}
 )
 
 target_link_libraries(DogStoreTest PRIVATE

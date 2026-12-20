@@ -317,3 +317,20 @@ A rare pet earned by reading, never rolled at random (`Breed::Hedgehog` = 7).
 - Save version 6 stores `stageReached`. Older saves get it from the old
   thresholds, so a pet that was already grown stays grown.
 - One biscuit per new page again; the faster daytime drain stays.
+
+## 21. Tuning file and save version 7
+
+- Every game number lives in `pagepup-tuning.yaml` at the repository root.
+  `scripts/gen_pagepup_tuning.py` (a PlatformIO `pre:` script) checks each value
+  against a safe range and writes `include/PagePupTuning.h` (not committed);
+  `DogTypes.h` and `DogNames.h` read their constants from it.
+- The host tests build their own header from `test/dog_engine/tuning.yaml`, so
+  they test the rules with fixed numbers whatever the live tuning says.
+- `biscuits_per_finished_book` (default 0) pays bonus biscuits the first time
+  each book is finished with the current pet.
+- Save version 7 appends `secondsPerPoint`, the decay rate the stat seconds were
+  written at. Loading under another rate rescales them so the pet keeps its
+  points; versions 2 to 6 (one field shorter) use their fixed historical rates.
+- Wi-Fi updates (Settings > Check for Updates) read
+  `HaivaTheDog/PagePup` releases, never CrossInk's, and the version is PagePup's
+  own (`[crossink] version` in `platformio.ini`, 1.0.0 first).

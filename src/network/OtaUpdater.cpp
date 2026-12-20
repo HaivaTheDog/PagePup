@@ -28,7 +28,8 @@ OtaUpdater::OtaUpdaterError OtaUpdater::installUpdate(ProgressCallback, void*, s
 
 namespace {
 #ifndef CROSSINK_OTA_RELEASE_URL
-#define CROSSINK_OTA_RELEASE_URL "https://api.github.com/repos/uxjulia/CrossInk/releases/latest"
+// PagePup updates come from PagePup's own releases, never plain CrossInk's.
+#define CROSSINK_OTA_RELEASE_URL "https://api.github.com/repos/HaivaTheDog/PagePup/releases/latest"
 #endif
 
 constexpr char latestReleaseUrl[] = CROSSINK_OTA_RELEASE_URL;

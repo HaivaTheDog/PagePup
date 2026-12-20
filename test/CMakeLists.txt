@@ -247,6 +247,19 @@ add_test(NAME TlsFragmentConfigRegression
 add_test(NAME IdleTtfLookaheadGuardsTest
   COMMAND ${Python3_EXECUTABLE} ${REPO_ROOT}/test/scripts/test_idle_ttf_lookahead.py)
 add_subdirectory(xtc_parser)
+# The dog tests use fixed game numbers, not the tunable pagepup-tuning.yaml.
+find_package(Python3 REQUIRED COMPONENTS Interpreter)
+set(PAGEPUP_TUNING_DIR "${CMAKE_BINARY_DIR}/pagepup_tuning")
+execute_process(
+  COMMAND ${Python3_EXECUTABLE} ${REPO_ROOT}/scripts/gen_pagepup_tuning.py
+          ${REPO_ROOT}/test/dog_engine/tuning.yaml ${PAGEPUP_TUNING_DIR}/PagePupTuning.h
+  RESULT_VARIABLE PAGEPUP_TUNING_RESULT
+)
+if(NOT PAGEPUP_TUNING_RESULT EQUAL 0)
+  message(FATAL_ERROR "scripts/gen_pagepup_tuning.py failed")
+endif()
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
+  ${REPO_ROOT}/test/dog_engine/tuning.yaml ${REPO_ROOT}/scripts/gen_pagepup_tuning.py)
 add_subdirectory(dog_engine)
 add_subdirectory(dog_store)
 
