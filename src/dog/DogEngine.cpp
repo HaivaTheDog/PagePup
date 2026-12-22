@@ -526,8 +526,11 @@ void setSitter(DogState& s, const bool on, const uint32_t now, const int32_t utc
 
 bool notePageShown(DogState& s, PageCreditTracker& t, const uint32_t bookHash, const uint32_t position,
                    const uint32_t nowMs, const LocalClock& clock) {
+  // A redraw of the page already showing (menus closing, status bar updates,
+  // refreshes) keeps its timer: restarting it would cost the page its biscuit.
+  if (t.active && t.bookHash == bookHash && position == t.position) return false;
   bool credited = false;
-  if (t.active && t.bookHash == bookHash && position != t.position) {
+  if (t.active && t.bookHash == bookHash) {
     const uint32_t dwellMs = nowMs - t.shownAtMs;
     if (position > t.position && dwellMs >= kPageDwellMs) credited = creditPage(s, bookHash, t.position, clock);
   }

@@ -28,6 +28,8 @@
 
 ### Fixed
 
+- Pages could stop earning biscuits: whenever the reader redrew the page you were on (a menu closing, the status bar updating, a screen refresh), the 3-second timer for that page started over, so turning soon after a redraw paid nothing. Redraws now keep the page's timer.
+- A full biscuit wallet (250) now says "full" on the Home card and the pet screen, so it's clear why the count stops going up.
 - PagePup no longer shows the old placeholder room when the SD art pack is missing; the built-in room now matches the pack room.
 
 ## [v2.0.0] - 2026-11-24

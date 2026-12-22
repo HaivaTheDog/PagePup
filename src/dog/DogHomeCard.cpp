@@ -151,7 +151,7 @@ void drawCard(const GfxRenderer& renderer, const int x, const int y, const int w
   const int numX = colX + sprites::kIconBiscuit.width + kIconGap;
   renderer.drawText(UI_10_FONT_ID, numX, ty, line, true, EpdFontFamily::BOLD);
   renderer.drawText(UI_10_FONT_ID, numX + renderer.getTextWidth(UI_10_FONT_ID, line, EpdFontFamily::BOLD) + 4, ty,
-                    tr(STR_DOG_HOME_BISCUITS_LOWER));
+                    s.biscuits >= kWalletCap ? tr(STR_DOG_HOME_BISCUITS_FULL) : tr(STR_DOG_HOME_BISCUITS_LOWER));
 }
 
 }  // namespace dog::home

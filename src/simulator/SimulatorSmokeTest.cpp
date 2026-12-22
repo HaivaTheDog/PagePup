@@ -4018,7 +4018,7 @@ class SimulatorSmokeTest {
       const uint32_t now = dog::app::now() ? dog::app::now() : 1000;
       dog::adopt(s, pose.breed, dog::rollName(pose.breed, 3 * dog::kSpecialNameOdds + 1), now);
       s.totalPages = pose.pages;
-      s.biscuits = 42;
+      s.biscuits = std::strcmp(pose.name, "dog_corgi_puppy") == 0 ? dog::kWalletCap : 42;  // one with a full wallet
       s.hungerSeconds = uint32_t(pose.hunger) * dog::kSecondsPerPoint;
       s.equipped[0] = pose.toy;
       s.equipped[1] = pose.wear;

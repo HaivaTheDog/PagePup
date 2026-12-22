@@ -393,6 +393,20 @@ TEST(DogReading, OneBiscuitPerPageWithDwell) {
   EXPECT_EQ(s.totalPages, 21u);
 }
 
+TEST(DogReading, RedrawingThePageKeepsItsTimer) {
+  // The reader redraws the page it shows (menus, status bar, refreshes). A redraw
+  // just before the turn must not restart the page's timer.
+  DogState s = freshDog();
+  PageCreditTracker t;
+  notePageShown(s, t, 1, 0, 0);
+  notePageShown(s, t, 1, 0, kPageDwellMs - 100);  // redrawn a moment before turning
+  EXPECT_TRUE(notePageShown(s, t, 1, 1, kPageDwellMs + 1));
+  EXPECT_EQ(s.biscuits, 1);
+  // Redraws never pay by themselves.
+  EXPECT_FALSE(notePageShown(s, t, 1, 1, 10 * kPageDwellMs));
+  EXPECT_EQ(s.biscuits, 1);
+}
+
 TEST(DogReading, FastFlippingEarnsNothing) {
   DogState s = freshDog();
   PageCreditTracker t;

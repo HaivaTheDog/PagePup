@@ -790,7 +790,9 @@ int DogActivity::drawDogPanel(int y) const {
   snprintf(line, sizeof(line), "%s  -  %s", kind, s.sitter ? tr(STR_DOG_WITH_SITTER) : moodName(dog::moodOf(s)));
   renderer.drawCenteredText(UI_10_FONT_ID, y, line);
   y += lineHeight + 4;
-  snprintf(line, sizeof(line), tr(STR_DOG_STATS_FORMAT), static_cast<unsigned>(dog::hungerPoints(s)),
+  // A full wallet says so: otherwise the count just stops going up while reading.
+  snprintf(line, sizeof(line), s.biscuits >= dog::kWalletCap ? tr(STR_DOG_STATS_FULL_FORMAT) : tr(STR_DOG_STATS_FORMAT),
+           static_cast<unsigned>(dog::hungerPoints(s)),
            static_cast<unsigned>(dog::happinessPoints(s)), static_cast<unsigned>(s.biscuits));
   renderer.drawCenteredText(UI_10_FONT_ID, y, line);
   y += lineHeight + 4;
