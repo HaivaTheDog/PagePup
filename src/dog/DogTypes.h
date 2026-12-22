@@ -128,7 +128,9 @@ constexpr uint32_t kPetCooldownSeconds = tuning::kPetCooldownSeconds;
 constexpr uint8_t kBackpackSize = 6;
 constexpr uint16_t kDiscardRefund = 10;
 constexpr uint8_t kPaidBooksCap = 128;  // books that already paid loot (ring)
-constexpr uint8_t kProgressCap = 32;    // books with a furthest-page record (ring)
+constexpr uint8_t kProgressCap = 32;    // save versions 1 to 8: books with a furthest-page record
+constexpr uint8_t kLedgerBooks = 32;    // books whose read pages are remembered (ring)
+constexpr uint8_t kLedgerRanges = 3;    // separate stretches of read pages per book
 
 // --- Achievements (the shelf) -----------------------------------------------
 // Ids are bit positions in DogState::earned / everEarned: append, never renumber.

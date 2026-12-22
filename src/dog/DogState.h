@@ -7,11 +7,25 @@
 
 namespace dog {
 
-// Furthest-credited position for one book. `nextUncredited` is the first
-// position key that has not earned a biscuit yet (0 = nothing credited).
+// Save versions 1 to 8: the furthest-credited position for one book. Kept only
+// so older saves keep their layout; version 9 reads pages from `ledger`.
 struct BookProgress {
   uint32_t bookHash;
   uint32_t nextUncredited;
+};
+
+// Position keys [start, end) that have already earned a biscuit. end == 0 = unused.
+struct PageRange {
+  uint32_t start;
+  uint32_t end;
+};
+
+// The pages of one book that have earned a biscuit, as a few separate stretches,
+// so jumping ahead (a peek at the ending, a wrong tap in the contents) never
+// stops the pages in between from paying when they are read.
+struct BookLedger {
+  uint32_t bookHash;
+  PageRange read[kLedgerRanges];
 };
 
 // A drop-in pet made by anyone: the folder /dog/pets/<id>/ plus the words from
@@ -52,9 +66,9 @@ struct DogState {
   Item pendingItem;  // loot waiting for a decision because the backpack was full
 
   // --- Book ledgers (kept across dogs) ---
-  BookProgress progress[kProgressCap];
-  uint8_t progressCount;
-  uint8_t progressNext;
+  BookProgress legacyProgress[kProgressCap];  // versions 1 to 8 only; unused since version 9
+  uint8_t legacyProgressCount;
+  uint8_t legacyProgressNext;
   uint32_t paidBooks[kPaidBooksCap];
   uint8_t paidCount;
   uint8_t paidNext;
@@ -87,6 +101,12 @@ struct DogState {
   // Set while breed is Breed::Custom. Kept after the pet leaves (until the next
   // adoption) so its memorial and goodbye notice can still name it.
   CustomPet custom;
+
+  // --- Save version 9: appended ---
+  // Which pages of each recent book have earned a biscuit (ring of kLedgerBooks).
+  BookLedger ledger[kLedgerBooks];
+  uint8_t ledgerCount;
+  uint8_t ledgerNext;
 };
 
 static_assert(std::is_trivially_copyable_v<DogState>, "DogState is persisted as raw bytes");

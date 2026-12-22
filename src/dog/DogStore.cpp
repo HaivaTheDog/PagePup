@@ -26,9 +26,17 @@ constexpr size_t FILE_BYTES_V6 = PAYLOAD_BYTES_V6 + TRAILER_BYTES;
 // Version 7 ends after secondsPerPoint; version 8 appends the custom pet.
 constexpr size_t STATE_BYTES_V7 = offsetof(dog::DogState, custom);
 static_assert(STATE_BYTES_V7 == STATE_BYTES_V6 + 4, "custom must follow secondsPerPoint");
-static_assert(sizeof(dog::DogState) == STATE_BYTES_V7 + sizeof(dog::CustomPet), "DogState gained tail padding");
 constexpr size_t PAYLOAD_BYTES_V7 = HEADER_BYTES + STATE_BYTES_V7;
 constexpr size_t FILE_BYTES_V7 = PAYLOAD_BYTES_V7 + TRAILER_BYTES;
+// Version 8 ends after the custom pet; version 9 appends the page ledger.
+constexpr size_t STATE_BYTES_V8 = offsetof(dog::DogState, ledger);
+static_assert(STATE_BYTES_V8 == STATE_BYTES_V7 + sizeof(dog::CustomPet), "ledger must follow custom");
+static_assert(STATE_BYTES_V8 % 4 == 0, "the ledger's u32 fields need no padding before them");
+static_assert(sizeof(dog::DogState) ==
+                  (STATE_BYTES_V8 + sizeof(dog::DogState::ledger) + 2 + 3) / 4 * 4,  // + count, next, tail padding
+              "DogState gained unexpected padding");
+constexpr size_t PAYLOAD_BYTES_V8 = HEADER_BYTES + STATE_BYTES_V8;
+constexpr size_t FILE_BYTES_V8 = PAYLOAD_BYTES_V8 + TRAILER_BYTES;
 
 // Version 1 had no achievement fields. They were appended, so a version 1
 // state is the prefix of DogState that ends where `earned` starts.
@@ -74,7 +82,8 @@ SlotInfo readSlot(const char* path, dog::DogState* out) {
   const bool v1 = size == FILE_BYTES_V1;
   const bool legacy = size == FILE_BYTES_V6;  // versions 2 to 6
   const bool v7 = size == FILE_BYTES_V7;
-  if (size != FILE_BYTES && !v1 && !legacy && !v7) {
+  const bool v8 = size == FILE_BYTES_V8;
+  if (size != FILE_BYTES && !v1 && !legacy && !v7 && !v8) {
     LOG_ERR(TAG, "%s has unexpected size %u", path, static_cast<unsigned>(size));
     file.close();
     return info;
@@ -86,11 +95,13 @@ SlotInfo readSlot(const char* path, dog::DogState* out) {
     return info;
   }
   const size_t payload =
-      v1 ? PAYLOAD_BYTES_V1 : (legacy ? PAYLOAD_BYTES_V6 : (v7 ? PAYLOAD_BYTES_V7 : PAYLOAD_BYTES));
+      v1 ? PAYLOAD_BYTES_V1
+         : (legacy ? PAYLOAD_BYTES_V6 : (v7 ? PAYLOAD_BYTES_V7 : (v8 ? PAYLOAD_BYTES_V8 : PAYLOAD_BYTES)));
   const uint16_t version = progress_record::readU16(gScratch + 4);
   const bool versionOk = v1       ? version == VERSION_V1
                          : legacy ? (version >= 2 && version <= 6)
                          : v7     ? version == 7
+                         : v8     ? version == 8
                                   : version == DogStore::VERSION;
   if (progress_record::readU32(gScratch) != DogStore::MAGIC || !versionOk ||
       progress_record::readU16(gScratch + 6) != payload) {
@@ -106,6 +117,14 @@ SlotInfo readSlot(const char* path, dog::DogState* out) {
   if (out) {
     *out = dog::DogState{};
     memcpy(out, gScratch + HEADER_BYTES, payload - HEADER_BYTES);
+    if (version < 9) {
+      // The old ledger kept only each book's furthest page, so a jump ahead
+      // locked out the pages in between. Start the new ledger empty: every page
+      // can pay once more, which also frees any book that got locked.
+      memset(out->legacyProgress, 0, sizeof(out->legacyProgress));
+      out->legacyProgressCount = 0;
+      out->legacyProgressNext = 0;
+    }
     if (version < 5) {
       // Before version 5 these bytes were padding: never trust them.
       out->hedgehogDue = 0;
@@ -172,8 +191,13 @@ void sanitize(dog::DogState& s) {
     if (!validItem(item)) item = dog::Item::None;
   }
   if (!validItem(s.pendingItem)) s.pendingItem = dog::Item::None;
-  if (s.progressCount > dog::kProgressCap) s.progressCount = dog::kProgressCap;
-  if (s.progressNext >= dog::kProgressCap) s.progressNext = 0;
+  if (s.ledgerCount > dog::kLedgerBooks) s.ledgerCount = dog::kLedgerBooks;
+  if (s.ledgerNext >= dog::kLedgerBooks) s.ledgerNext = 0;
+  for (dog::BookLedger& book : s.ledger) {
+    for (dog::PageRange& r : book.read) {
+      if (r.end <= r.start) r = dog::PageRange{};  // damaged: forget it (the pages may pay again)
+    }
+  }
   if (s.paidCount > dog::kPaidBooksCap) s.paidCount = dog::kPaidBooksCap;
   if (s.paidNext >= dog::kPaidBooksCap) s.paidNext = 0;
   s.earned &= dog::kAllAchievements;
@@ -195,19 +219,23 @@ DogStore& DogStore::instance() {
 }
 
 bool DogStore::load() {
-  dog::DogState primary{};
-  dog::DogState backup{};
-  const SlotInfo p = readSlot(STATE_PATH, &primary);
-  const SlotInfo b = readSlot(STATE_BACKUP_PATH, &backup);
+  // Find the newest valid slot first, then read only that one straight into
+  // state_: no second copy of the state (about 1.9 KB) in RAM.
+  const SlotInfo p = readSlot(STATE_PATH, nullptr);
+  const SlotInfo b = readSlot(STATE_BACKUP_PATH, nullptr);
   dirty_ = false;
-  if (!p.valid && !b.valid) {
+  state_ = dog::DogState{};
+  if (!p.valid && !b.valid) return false;
+  const bool useBackup = b.valid && (!p.valid || progress_record::seqNewer(b.seq, p.seq));
+  const char* path = useBackup ? STATE_BACKUP_PATH : STATE_PATH;
+  if (!readSlot(path, &state_).valid) {
+    // Changed between the two reads (should never happen): start fresh rather than half-load.
+    LOG_ERR(TAG, "%s could not be read again", path);
     state_ = dog::DogState{};
     return false;
   }
-  const bool useBackup = b.valid && (!p.valid || progress_record::seqNewer(b.seq, p.seq));
-  state_ = useBackup ? backup : primary;
   sanitize(state_);
-  LOG_INF(TAG, "Loaded dog state from %s", useBackup ? STATE_BACKUP_PATH : STATE_PATH);
+  LOG_INF(TAG, "Loaded dog state from %s", path);
   return true;
 }
 

@@ -34,8 +34,10 @@ class DogStore {
   // 6: stageReached in the last zero byte (same size, same decay).
   // 7: secondsPerPoint appended, so a build with another decay rate rescales.
   // 8: the custom pet (DogState::custom) appended.
+  // 9: the page ledger appended (stretches of read pages per book); older
+  //    saves start it empty.
   // Older versions are still read and their stats rescaled.
-  static constexpr uint16_t VERSION = 8;
+  static constexpr uint16_t VERSION = 9;
 
   static DogStore& instance();
 

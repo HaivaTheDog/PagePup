@@ -112,10 +112,15 @@ struct LocalClock {
   uint16_t minute = 0;  // minute of the local day, 0..1439
 };
 
+// True when `to` is the page right after `from` (or the start of the next
+// chapter): a plain page turn rather than a jump. Exposed for tests.
+bool isNextPage(uint32_t from, uint32_t to);
+
 // Call after each page is displayed. `position` must increase monotonically
 // through the book (e.g. spineIndex << 16 | pageInSection for EPUB). When the
 // reader moves forward off a page that was shown for at least kPageDwellMs
-// and was never credited before, that page counts toward a biscuit (one per
+// and has never paid before (wherever it is in the book: pages skipped by a
+// jump ahead still pay when read), that page counts toward a biscuit (one per
 // kPagesPerBiscuit pages, wallet capped)
 // and counts toward growth and achievements. Returns true when a page was
 // credited.

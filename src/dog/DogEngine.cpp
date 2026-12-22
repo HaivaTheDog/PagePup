@@ -139,21 +139,67 @@ int findFreeBackpackSlot(const DogState& s) {
   return -1;
 }
 
-BookProgress& progressFor(DogState& s, const uint32_t bookHash) {
-  for (uint8_t i = 0; i < s.progressCount; ++i) {
-    if (s.progress[i].bookHash == bookHash) return s.progress[i];
+BookLedger& ledgerFor(DogState& s, const uint32_t bookHash) {
+  for (uint8_t i = 0; i < s.ledgerCount; ++i) {
+    if (s.ledger[i].bookHash == bookHash) return s.ledger[i];
   }
   uint8_t slot;
-  if (s.progressCount < kProgressCap) {
-    slot = s.progressCount++;
+  if (s.ledgerCount < kLedgerBooks) {
+    slot = s.ledgerCount++;
   } else {
     // Ring replacement: the oldest-inserted book loses its record.
-    slot = s.progressNext;
-    s.progressNext = static_cast<uint8_t>((s.progressNext + 1) % kProgressCap);
+    slot = s.ledgerNext;
+    s.ledgerNext = static_cast<uint8_t>((s.ledgerNext + 1) % kLedgerBooks);
   }
-  s.progress[slot] = BookProgress{bookHash, 0};
-  return s.progress[slot];
+  s.ledger[slot] = BookLedger{};
+  s.ledger[slot].bookHash = bookHash;
+  return s.ledger[slot];
 }
+
+bool isRead(const BookLedger& book, const uint32_t position) {
+  for (const PageRange& r : book.read) {
+    if (r.end != 0 && position >= r.start && position < r.end) return true;
+  }
+  return false;
+}
+
+// Remembers [start, end) as read, joining any stretch it touches.
+void markRead(BookLedger& book, uint32_t start, uint32_t end) {
+  for (PageRange& r : book.read) {
+    if (r.end != 0 && r.start <= end && start <= r.end) {
+      if (r.start < start) start = r.start;
+      if (r.end > end) end = r.end;
+      r = PageRange{};
+    }
+  }
+  for (PageRange& r : book.read) {
+    if (r.end == 0) {
+      r = PageRange{start, end};
+      return;
+    }
+  }
+  // Every slot holds another stretch: the one being read now replaces the
+  // shortest. A forgotten stretch can pay once more if it is read again, which
+  // never hurts the reader.
+  PageRange* shortest = &book.read[0];
+  for (PageRange& r : book.read) {
+    if (r.end - r.start < shortest->end - shortest->start) shortest = &r;
+  }
+  *shortest = PageRange{start, end};
+}
+
+}  // namespace
+
+bool isNextPage(const uint32_t from, const uint32_t to) {
+  if (to == from + 1) return true;
+  // EPUB keys are spine << 16 | page: the first page of one of the next chapters
+  // (an empty chapter in between can be skipped).
+  const uint32_t fromSpine = from >> 16;
+  const uint32_t toSpine = to >> 16;
+  return toSpine > fromSpine && toSpine <= fromSpine + 2 && (to & 0xFFFF) == 0;
+}
+
+namespace {
 
 bool isPaid(const DogState& s, const uint32_t bookHash) {
   for (uint8_t i = 0; i < s.paidCount; ++i) {
@@ -171,11 +217,16 @@ void markPaid(DogState& s, const uint32_t bookHash) {
   s.paidNext = static_cast<uint8_t>((s.paidNext + 1) % kPaidBooksCap);
 }
 
-bool creditPage(DogState& s, const uint32_t bookHash, const uint32_t position, const LocalClock& clock) {
+// Pays for page `from`, which the reader just left for `to`, unless it has paid before.
+bool creditPage(DogState& s, const uint32_t bookHash, const uint32_t from, const uint32_t to,
+                const LocalClock& clock) {
   if (!s.hasDog || s.sitter) return false;
-  BookProgress& entry = progressFor(s, bookHash);
-  if (position < entry.nextUncredited) return false;
-  entry.nextUncredited = position + 1;
+  BookLedger& book = ledgerFor(s, bookHash);
+  const bool paidBefore = isRead(book, from);
+  // A plain page turn also covers the gap to the next chapter, so reading on
+  // keeps one stretch; after a jump only the page itself is known to be read.
+  markRead(book, from, isNextPage(from, to) ? to : from + 1);
+  if (paidBefore) return false;
   ++s.totalPages;
   s.stageReached = static_cast<uint8_t>(stageOf(s));
   for (const Item item : s.equipped) {
@@ -532,7 +583,7 @@ bool notePageShown(DogState& s, PageCreditTracker& t, const uint32_t bookHash, c
   bool credited = false;
   if (t.active && t.bookHash == bookHash) {
     const uint32_t dwellMs = nowMs - t.shownAtMs;
-    if (position > t.position && dwellMs >= kPageDwellMs) credited = creditPage(s, bookHash, t.position, clock);
+    if (position > t.position && dwellMs >= kPageDwellMs) credited = creditPage(s, bookHash, t.position, position, clock);
   }
   t.active = true;
   t.bookHash = bookHash;

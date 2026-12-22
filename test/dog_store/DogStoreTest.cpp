@@ -148,12 +148,14 @@ TEST_F(DogStoreTest, TornMemorialAppendIsIgnoredAndRealigned) {
 }
 
 // Rewrites the newest save the way an older build wrote it: versions 2 to 6
-// stop before secondsPerPoint, version 7 before the custom pet.
+// stop before secondsPerPoint, version 7 before the custom pet, version 8 before the ledger.
 static void downgradeSave(const uint16_t version) {
   auto& bytes = Storage.data(DogStore::STATE_PATH).bytes;
   const size_t payload = progress_record::readU16(bytes.data() + 6);
-  const size_t dropped = sizeof(CustomPet) + (version < 7 ? sizeof(uint32_t) : 0);
-  const size_t oldPayload = payload - dropped;
+  const size_t oldState = version < 7   ? offsetof(DogState, secondsPerPoint)
+                          : version == 7 ? offsetof(DogState, custom)
+                                         : offsetof(DogState, ledger);
+  const size_t oldPayload = 8 + oldState;
   // Drop the newer tail fields, keep the 8-byte trailer.
   bytes.erase(bytes.begin() + oldPayload, bytes.begin() + payload);
   progress_record::writeU16(bytes.data() + 4, version);
@@ -273,3 +275,36 @@ TEST(DogPetText, SpeciesFallsBackToTheFolder) {
   EXPECT_STREQ(pet.young, "Owlet");
   EXPECT_EQ(pet.name[0], '\0');
 }
+
+TEST_F(DogStoreTest, PageLedgerSurvivesASave) {
+  DogState& s = DOG_STORE.state();
+  adopt(s, Breed::Husky, 0, kT0);
+  PageCreditTracker t;
+  notePageShown(s, t, 9, 0, 0);
+  EXPECT_TRUE(notePageShown(s, t, 9, 1, kPageDwellMs));
+  ASSERT_TRUE(DOG_STORE.save());
+  DOG_STORE.resetForTest();
+  ASSERT_TRUE(DOG_STORE.load());
+  PageCreditTracker again;
+  notePageShown(DOG_STORE.state(), again, 9, 0, 0);
+  EXPECT_FALSE(notePageShown(DOG_STORE.state(), again, 9, 1, kPageDwellMs));  // page 0 already paid
+}
+
+TEST_F(DogStoreTest, Version8SaveStartsAFreshLedger) {
+  DogState& s = DOG_STORE.state();
+  adopt(s, Breed::Husky, 0, kT0);
+  s.legacyProgress[0] = BookProgress{9, 500};  // locked by an old jump ahead
+  s.legacyProgressCount = 1;
+  s.biscuits = 12;
+  ASSERT_TRUE(DOG_STORE.save());
+  downgradeSave(8);
+  DOG_STORE.resetForTest();
+  ASSERT_TRUE(DOG_STORE.load());
+  EXPECT_EQ(DOG_STORE.state().biscuits, 12);
+  EXPECT_EQ(DOG_STORE.state().ledgerCount, 0);
+  EXPECT_EQ(DOG_STORE.state().legacyProgressCount, 0);
+  PageCreditTracker t;
+  notePageShown(DOG_STORE.state(), t, 9, 20, 0);
+  EXPECT_TRUE(notePageShown(DOG_STORE.state(), t, 9, 21, kPageDwellMs));  // page 20 pays now
+}
+

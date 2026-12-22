@@ -46,8 +46,9 @@ CrossInk scope (`SCOPE.md`: no games), so keep reader-code touch points minimal.
 
 ## 5. Page Biscuits
 
-- +1 biscuit for every page turn that move past the furthest page previously reached in that
-  book **and** the previous page was shown ≥ 3 s. Re-reading earns nothing.
+- +1 biscuit for each page the first time it is read: turning forward off a page that was
+  shown ≥ 3 s and has never paid before. Re-reading earns nothing. Pages anywhere in the
+  book count, so an accidental jump ahead never locks out the pages in between (see 23).
 - No anti-farming beyond that (font-size re-pagination etc. is accepted).
 - Wallet cap: **250** biscuits. Pages read at the cap still count toward growth.
 
@@ -87,7 +88,7 @@ Upkeep ≈ 16 biscuits/day.
 ## 8. Storage
 
 - `/.crosspoint/dog_state.bin` — active dog, wallet, backpack, paid-out book hashes,
-  furthest-page records. Versioned header. Written via the `TwoSlotFile` pattern
+  per-book read-page ledgers. Versioned header. Written via the `TwoSlotFile` pattern
   (`src/activities/reader/TwoSlotFile.h`), debounced: on reader exit, sleep, and care
   actions — never per page turn.
 - `/.crosspoint/dog_cemetery.bin`, `/.crosspoint/dog_retired.bin` — append-only records.
@@ -355,4 +356,23 @@ A rare pet earned by reading, never rolled at random (`Breed::Hedgehog` = 7).
   the card shows the built-in husky.
 - Memorials of drop-in pets keep their words in `dog_custom_memorials.bin`.
 - Save version 8 appends `custom` (60 bytes). Version 7 files still load.
+
+## 23. Every page pays once, wherever it is (save version 9)
+
+- Until version 8 each book kept only its furthest paid page, so a jump ahead
+  (a peek at the ending, a wrong tap in the contents, a search result) locked
+  out every page between there and where the reader really was.
+- Each book now keeps up to `kLedgerRanges` (3) stretches of paid pages in
+  `DogState::ledger` (ring of `kLedgerBooks`, 32). A page pays when it is not
+  in any stretch. A plain page turn (`isNextPage`: the next page, or the first
+  page of one of the next two chapters) records the whole step, so reading on
+  across chapters stays one stretch; after a jump only the page itself is
+  recorded. Stretches that meet are joined.
+- With every slot in use, the stretch being read replaces the shortest one;
+  that forgotten stretch could pay once more if reread, which never hurts.
+- A page redrawn while it is showing keeps its 3-second timer (menus, status
+  bar and refreshes used to restart it).
+- Save version 9 appends the ledger. Older saves start it empty, so every page
+  pays once more after the update; that also frees any book an old jump locked.
+  The version 1 to 8 `progress` array stays in place, unused, as `legacyProgress`.
 

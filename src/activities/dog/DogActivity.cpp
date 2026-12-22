@@ -811,8 +811,10 @@ int DogActivity::drawDogPanel(int y) const {
 }
 
 int DogActivity::drawAdoptPanel(int y) const {
-  // Show the candidate puppy on its own, without inventory.
-  dog::DogState preview{};
+  // Show the candidate puppy on its own, without inventory. Static: a whole
+  // DogState (about 1.9 KB) is too big for the render task's stack.
+  static dog::DogState preview;
+  preview = dog::DogState{};
   dog::adopt(preview, adoptBreed, adoptName, 1, adoptCustom());
   y = drawSceneArt(preview, y) + 8;
   const int lineHeight = renderer.getLineHeight(UI_10_FONT_ID);

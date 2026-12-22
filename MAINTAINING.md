@@ -128,7 +128,7 @@ CrossInk 2.1.0".
   workflow. "Check for Updates" on the reader only ever installs PagePup
   releases from this repository, never plain CrossInk.
 - **Save files.** Pets are saved in `/.crosspoint/dog_*.bin` on the SD card. The
-  format is versioned (now 8) and every older version still loads; see
+  format is versioned (now 9) and every older version still loads; see
   `docs/file-formats.md` before changing what's saved.
 - **Pets other people make.** Drop-in pets need nothing from you: people make
   them with the Pet Maker and share the folder. If you change the room art in
