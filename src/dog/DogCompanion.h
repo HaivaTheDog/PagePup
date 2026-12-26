@@ -33,6 +33,9 @@ void readerClosed();
 
 // Save if anything changed. Call on reader exit and before sleep.
 void flush();
+// Main loop: save every kSaveEveryPages paid pages, so a crash or a flat
+// battery mid-book loses at most that much reading.
+void saveIfDue();
 // Save now (after care actions, adoption, etc.).
 void commit();
 

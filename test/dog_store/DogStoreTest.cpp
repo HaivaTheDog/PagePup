@@ -276,7 +276,7 @@ TEST(DogPetText, SpeciesFallsBackToTheFolder) {
   EXPECT_EQ(pet.name[0], '\0');
 }
 
-TEST_F(DogStoreTest, PageLedgerSurvivesASave) {
+TEST_F(DogStoreTest, ReadingSurvivesASave) {
   DogState& s = DOG_STORE.state();
   adopt(s, Breed::Husky, 0, kT0);
   PageCreditTracker t;
@@ -285,12 +285,14 @@ TEST_F(DogStoreTest, PageLedgerSurvivesASave) {
   ASSERT_TRUE(DOG_STORE.save());
   DOG_STORE.resetForTest();
   ASSERT_TRUE(DOG_STORE.load());
+  EXPECT_EQ(DOG_STORE.state().totalPages, 1u);
+  EXPECT_EQ(DOG_STORE.state().biscuits, 1);
   PageCreditTracker again;
   notePageShown(DOG_STORE.state(), again, 9, 0, 0);
-  EXPECT_FALSE(notePageShown(DOG_STORE.state(), again, 9, 1, kPageDwellMs));  // page 0 already paid
+  EXPECT_TRUE(notePageShown(DOG_STORE.state(), again, 9, 1, kPageDwellMs));  // re-reading pays
 }
 
-TEST_F(DogStoreTest, Version8SaveStartsAFreshLedger) {
+TEST_F(DogStoreTest, Version8SaveLoadsAndPays) {
   DogState& s = DOG_STORE.state();
   adopt(s, Breed::Husky, 0, kT0);
   s.legacyProgress[0] = BookProgress{9, 500};  // locked by an old jump ahead

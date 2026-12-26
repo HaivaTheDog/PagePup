@@ -11856,8 +11856,8 @@ class SimulatorSmokeTest {
   }
 
   // CROSSINK_SIMULATOR_SMOKE_DOG_READING: read real pages with a pet and check
-  // each new page pays one biscuit, including a page whose menu was opened and
-  // closed just before the turn (a redraw of the same page).
+  // every forward turn pays one biscuit (quick flips and re-reads included,
+  // backward turns not), and that the save is written every 20 paid pages.
   void buildDogReadingScript() {
     inputScript.push_back({ScriptActionType::DogReadingSetup, MappedInputManager::Button::Back, nullptr, 0, 0, 0});
     inputScript.push_back(render("Dog reading: first page", 6));
@@ -11877,17 +11877,17 @@ class SimulatorSmokeTest {
     inputScript.push_back({ScriptActionType::DogDwell, MappedInputManager::Button::Back, nullptr, 0, 300, 0});
     addTap(MappedInputManager::Button::Right);
     inputScript.push_back(render("Dog reading: turned after the menu", 6));
-    // Too fast: a page shown under 3 seconds earns nothing.
+    // A quick flip pays too (the default wait is 0 seconds).
     addTap(MappedInputManager::Button::Right);
     inputScript.push_back(render("Dog reading: quick flip", 6));
-    // Back to the page flipped past, read it properly: it pays now (6 pages).
+    // Back a page (pays nothing), forward again (pays).
     inputScript.push_back({ScriptActionType::DogDwell, MappedInputManager::Button::Back, nullptr, 0, 3300, 0});
     addTap(MappedInputManager::Button::Left);
     inputScript.push_back(render("Dog reading: back a page", 6));
     inputScript.push_back({ScriptActionType::DogDwell, MappedInputManager::Button::Back, nullptr, 0, 3300, 0});
     addTap(MappedInputManager::Button::Right);
     inputScript.push_back(render("Dog reading: flipped page read properly", 6));
-    // Back two pages to ones already paid and forward again: re-reading earns nothing.
+    // Back two pages and forward again: re-reading pays (8 pages).
     addTap(MappedInputManager::Button::Left);
     inputScript.push_back(render("Dog reading: back again", 6));
     addTap(MappedInputManager::Button::Left);
@@ -11895,7 +11895,13 @@ class SimulatorSmokeTest {
     inputScript.push_back({ScriptActionType::DogDwell, MappedInputManager::Button::Back, nullptr, 0, 3300, 0});
     addTap(MappedInputManager::Button::Right);
     inputScript.push_back(render("Dog reading: re-read page left", 6));
-    inputScript.push_back({ScriptActionType::DogReadingCheck, MappedInputManager::Button::Back, nullptr, 0, 6, 0});
+    inputScript.push_back({ScriptActionType::DogReadingCheck, MappedInputManager::Button::Back, nullptr, 0, 8, 0});
+    // 14 quick flips (22 pages): passing 20 paid pages saves to the SD card.
+    for (int i = 0; i < 14; ++i) {
+      addTap(MappedInputManager::Button::Right);
+      inputScript.push_back(render("Dog reading: flipping on", 3));
+    }
+    inputScript.push_back({ScriptActionType::DogReadingCheck, MappedInputManager::Button::Back, nullptr, 0, 22, 1});
   }
 
   void buildReaderInputScript() {
@@ -12751,6 +12757,18 @@ class SimulatorSmokeTest {
         if (s.totalPages != static_cast<uint32_t>(action.x) || s.biscuits != action.x)
           fail("Dog reading: expected %d paid pages, got %u pages and %u biscuits", action.x, unsigned(s.totalPages),
                unsigned(s.biscuits));
+        if (action.y != 0) {
+          // The periodic save ran mid-book: the file on the card holds at least 20 pages.
+          static dog::DogState live;
+          live = DOG_STORE.state();
+          const bool loaded = DOG_STORE.load();
+          const unsigned savedPages = DOG_STORE.state().totalPages;
+          DOG_STORE.state() = live;
+          DOG_STORE.markDirty();
+          if (!loaded || savedPages < 20)
+            fail("Dog reading: the save every 20 pages did not reach the card (%u pages saved)", savedPages);
+          LOG_INF("SMOKE", "Dog reading: saved mid-book with %u pages", savedPages);
+        }
         break;
       }
       case ScriptActionType::OpenSmokeBook: {

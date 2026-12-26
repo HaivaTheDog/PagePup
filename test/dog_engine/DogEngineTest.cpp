@@ -418,49 +418,31 @@ TEST(DogReading, FastFlippingEarnsNothing) {
   EXPECT_EQ(s.biscuits, 0);
 }
 
-TEST(DogReading, RereadingAndBackwardTurnsEarnNothing) {
+TEST(DogReading, RereadingPaysAndBackwardTurnsDoNot) {
+  // No anti-farming: every forward turn pays, the same pages included.
   DogState s = freshDog();
   PageCreditTracker t;
-  readPages(s, t, 1, 10);
+  EXPECT_EQ(readPages(s, t, 1, 10), 10u);
   t.reset();
-  EXPECT_EQ(readPages(s, t, 1, 10, 0, 100000), 0u);
-  // Back one page then forward again.
-  notePageShown(s, t, 1, 9, 200000);
-  EXPECT_FALSE(notePageShown(s, t, 1, 10, 210000));
-  // A page never read before earns again.
-  EXPECT_TRUE(notePageShown(s, t, 1, 11, 220000));
+  EXPECT_EQ(readPages(s, t, 1, 10, 0, 100000), 10u);
+  // A backward turn pays nothing; turning forward again pays.
+  notePageShown(s, t, 1, 10, 200000);
+  EXPECT_FALSE(notePageShown(s, t, 1, 9, 210000));
+  EXPECT_TRUE(notePageShown(s, t, 1, 10, 220000));
+  EXPECT_EQ(s.totalPages, 21u);
 }
 
-TEST(DogReading, JumpingAheadDoesNotLockThePagesInBetween) {
-  // Read to page 20, peek at the ending (pages 500 to 503), go back and read on.
+TEST(DogReading, JumpingAroundNeverLocksPages) {
+  // Read to page 20, peek at the ending, go back and read on: every page pays.
   DogState s = freshDog();
   PageCreditTracker t;
-  EXPECT_EQ(readPages(s, t, 1, 20), 20u);  // pages 0..19 pay
-  // Jumping off page 20 pays for it (it was read; readPages doesn't count that
-  // first move), then 500..502 pay.
+  EXPECT_EQ(readPages(s, t, 1, 20), 20u);
   EXPECT_EQ(readPages(s, t, 1, 3, 500, 100000), 3u);
-  EXPECT_EQ(readPages(s, t, 1, 29, 21, 200000), 29u);  // back to 21: 21..49 still pay
-  // The peeked pages paid once: reading them again pays nothing (page 50, left
-  // by the jump, pays uncounted), then new pages pay.
-  EXPECT_EQ(readPages(s, t, 1, 3, 500, 300000), 0u);
-  EXPECT_EQ(readPages(s, t, 1, 5, 503, 400000), 5u);
-  EXPECT_EQ(s.totalPages, 59u);
+  EXPECT_EQ(readPages(s, t, 1, 29, 21, 200000), 29u);
+  EXPECT_EQ(readPages(s, t, 1, 3, 500, 300000), 3u);
 }
 
-TEST(DogReading, ReadingUpToAPeekJoinsTheStretches) {
-  DogState s = freshDog();
-  PageCreditTracker t;
-  readPages(s, t, 1, 10);              // 0..9
-  readPages(s, t, 1, 5, 20, 100000);   // 20..24 (a jump ahead)
-  readPages(s, t, 1, 10, 10, 200000);  // 10..19, then on into 20
-  ASSERT_EQ(s.ledgerCount, 1);
-  int stretches = 0;
-  for (const PageRange& r : s.ledger[0].read) stretches += r.end != 0;
-  EXPECT_EQ(stretches, 1);
-  EXPECT_EQ(s.totalPages, 25u);
-}
-
-TEST(DogReading, ChaptersReadInOrderStayOneStretch) {
+TEST(DogReading, ChapterTurnsPay) {
   DogState s = freshDog();
   PageCreditTracker t;
   uint32_t ms = 0;
@@ -473,36 +455,6 @@ TEST(DogReading, ChaptersReadInOrderStayOneStretch) {
   }
   notePageShown(s, t, 1, 3u << 16, ms);
   EXPECT_EQ(s.totalPages, 12u);
-  int stretches = 0;
-  for (const PageRange& r : s.ledger[0].read) stretches += r.end != 0;
-  EXPECT_EQ(stretches, 1);
-}
-
-TEST(DogReading, ManyJumpsStillPayEveryNewPageOnce) {
-  DogState s = freshDog();
-  PageCreditTracker t;
-  uint32_t ms = 0;
-  uint32_t paid = 0;
-  // Five separate stretches: more than a book remembers. Each jump also pays
-  // for the page jumped from (not counted by readPages).
-  for (uint32_t start : {0u, 1000u, 2000u, 3000u, 4000u}) {
-    paid += readPages(s, t, 1, 10, start, ms);
-    ms += 100000;
-  }
-  EXPECT_EQ(paid, 5u * 10u);
-  EXPECT_EQ(s.totalPages, 5u * 10u + 4u);
-  // The stretch being read is always remembered: 4000.. never pays twice
-  // (going back to it from 4010 is a backward jump, which pays nothing).
-  EXPECT_EQ(readPages(s, t, 1, 10, 4000, ms), 0u);
-}
-
-TEST(DogReading, NextPageMeansATurnNotAJump) {
-  EXPECT_TRUE(isNextPage(5, 6));
-  EXPECT_FALSE(isNextPage(5, 7));
-  EXPECT_TRUE(isNextPage(2u << 16 | 9, 3u << 16));      // next chapter
-  EXPECT_TRUE(isNextPage(2u << 16 | 9, 4u << 16));      // past an empty chapter
-  EXPECT_FALSE(isNextPage(2u << 16 | 9, 3u << 16 | 1));  // into a chapter
-  EXPECT_FALSE(isNextPage(2u << 16 | 9, 9u << 16));      // far ahead
 }
 
 TEST(DogReading, SwitchingBooksDoesNotCreditAcrossBooks) {
@@ -526,7 +478,7 @@ TEST(DogReading, NoDogNoCredit) {
   DogState s{};
   PageCreditTracker t;
   EXPECT_EQ(readPages(s, t, 1, 5), 0u);
-  EXPECT_EQ(s.ledgerCount, 0);
+  EXPECT_EQ(s.totalPages, 0u);
 }
 
 TEST(DogReading, EquippedItemsTrackFavorite) {

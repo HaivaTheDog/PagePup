@@ -2274,6 +2274,7 @@ void loop() {
   }
   const unsigned long activityStartTime = millis();
   activityManager.loop();
+  dog::app::saveIfDue();
 #if CROSSINK_APP_CAP_TOUCH
   // A delayed Home event is valid for this activity dispatch only. If an
   // unrelated gesture took priority, do not carry it into the next activity.

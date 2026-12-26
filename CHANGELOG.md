@@ -25,11 +25,13 @@
 - The puppy stage lasts until 400 pages (was 200) and the adult stage until 1,200 (was 1,000). A pet that has already grown up stays grown.
 - "Check for Updates" installs PagePup releases instead of CrossInk ones, and About shows the PagePup version.
 - The biscuit wallet holds 250 instead of 150.
+- Every forward page turn now earns a biscuit: no 3-second wait, and re-reading pages or whole books counts too. Going back a page earns nothing.
+- Your pet's biscuits and pages are saved every 20 pages while you read, so a crash or a flat battery loses at most 20 pages.
 
 ### Fixed
 
 - Pages could stop earning biscuits: whenever the reader redrew the page you were on (a menu closing, the status bar updating, a screen refresh), the 3-second timer for that page started over, so turning soon after a redraw paid nothing. Redraws now keep the page's timer.
-- Jumping ahead in a book (peeking at the ending, a wrong tap in the contents) no longer stops the pages in between from earning biscuits. Every page now pays the first time you read it, wherever it is in the book. After this update every page can pay once more, which also frees any book an earlier jump had locked.
+- Jumping ahead in a book (peeking at the ending, a wrong tap in the contents) could stop the pages in between from earning biscuits. Every forward turn now pays, so this can't happen any more.
 - A full biscuit wallet (250) now says "full" on the Home card and the pet screen, so it's clear why the count stops going up.
 - PagePup no longer shows the old placeholder room when the SD art pack is missing; the built-in room now matches the pack room.
 

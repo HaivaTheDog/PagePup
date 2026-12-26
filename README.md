@@ -8,7 +8,7 @@ PagePup is a pet companion built into the e-reader firmware for the **Xteink X3*
 
 ## How it works
 
-- **Read to earn.** You get 1 biscuit for every page you turn forward to that you haven't reached before in that book, after at least 3 seconds on the page you're leaving. Re-reading earns nothing. You can hold up to 250 biscuits.
+- **Read to earn.** You get 1 biscuit every time you turn a page forward, re-reading included. You can hold up to 250 biscuits.
 - **Take care of it.** Hunger and happiness both drop from full to empty in about 16 waking hours, so check in a few times a day. Your pet sleeps from 20:00 to 06:00, and overnight it gets hungry four times more slowly.
 
   | Action | Cost | Effect |

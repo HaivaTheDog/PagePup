@@ -46,10 +46,12 @@ CrossInk scope (`SCOPE.md`: no games), so keep reader-code touch points minimal.
 
 ## 5. Page Biscuits
 
-- +1 biscuit for each page the first time it is read: turning forward off a page that was
-  shown ≥ 3 s and has never paid before. Re-reading earns nothing. Pages anywhere in the
-  book count, so an accidental jump ahead never locks out the pages in between (see 23).
-- No anti-farming beyond that (font-size re-pagination etc. is accepted).
+- +1 biscuit for every forward page turn, re-reading included. Backward turns and
+  redraws of the same page earn nothing. `page_dwell_seconds` in `pagepup-tuning.yaml`
+  can require a page to stay on screen a while first; it is 0 (no wait) by default.
+- No anti-farming, by design: how much someone reads, or rereads, is up to them.
+- Biscuits and pages are saved every 20 paid pages (`dog::app::saveIfDue`, main loop,
+  under the render lock) as well as on reader exit and sleep.
 - Wallet cap: **250** biscuits. Pages read at the cap still count toward growth.
 
 | Action | Cost | Effect |
@@ -357,22 +359,13 @@ A rare pet earned by reading, never rolled at random (`Breed::Hedgehog` = 7).
 - Memorials of drop-in pets keep their words in `dog_custom_memorials.bin`.
 - Save version 8 appends `custom` (60 bytes). Version 7 files still load.
 
-## 23. Every page pays once, wherever it is (save version 9)
+## 23. Every forward turn pays (save version 9)
 
-- Until version 8 each book kept only its furthest paid page, so a jump ahead
-  (a peek at the ending, a wrong tap in the contents, a search result) locked
-  out every page between there and where the reader really was.
-- Each book now keeps up to `kLedgerRanges` (3) stretches of paid pages in
-  `DogState::ledger` (ring of `kLedgerBooks`, 32). A page pays when it is not
-  in any stretch. A plain page turn (`isNextPage`: the next page, or the first
-  page of one of the next two chapters) records the whole step, so reading on
-  across chapters stays one stretch; after a jump only the page itself is
-  recorded. Stretches that meet are joined.
-- With every slot in use, the stretch being read replaces the shortest one;
-  that forgotten stretch could pay once more if reread, which never hurts.
-- A page redrawn while it is showing keeps its 3-second timer (menus, status
-  bar and refreshes used to restart it).
-- Save version 9 appends the ledger. Older saves start it empty, so every page
-  pays once more after the update; that also frees any book an old jump locked.
-  The version 1 to 8 `progress` array stays in place, unused, as `legacyProgress`.
-
+- Versions 1 to 8 paid each page once per book (the furthest page reached), so a
+  jump ahead locked out the pages in between. A first fix kept stretches of paid
+  pages per book; it was then dropped for the simpler rule in section 5: every
+  forward turn pays.
+- Save version 9 still carries that ledger (`DogState::ledger`), now unused, so
+  the file layout stays as released. Older saves load as before.
+- A page redrawn while it is showing keeps its timer (menus, status bar and
+  refreshes used to restart it), which matters when `page_dwell_seconds` is set.

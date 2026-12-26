@@ -2387,7 +2387,8 @@ while `breed` is `Custom` (8): the folder of a drop-in pet and the words from it
 goodbye notice can name it. Version 7 files (60 bytes shorter) load with it empty.
 A `Custom` breed with an empty `id` loads as a Husky.
 
-Version 9 appends the page ledger: `ledger[32]` (`dog::BookLedger`: `bookHash`
+Version 9 appends a per-book page ledger, no longer used (every forward turn
+now pays); it is kept so the layout matches released saves: `ledger[32]` (`dog::BookLedger`: `bookHash`
 then 3 `dog::PageRange` {`start`, `end`} of position keys, `end == 0` unused; 28
 bytes each), `ledgerCount`, `ledgerNext` (`uint8_t`) and 2 bytes of tail padding;
 the file is 1,884 bytes. Version 8 files load with an empty ledger. The old

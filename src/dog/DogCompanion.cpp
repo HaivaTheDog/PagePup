@@ -5,6 +5,7 @@
 #include <TrustedTime.h>
 
 #include "CrossPointSettings.h"
+#include "activities/RenderLock.h"
 #include "DogCustomPets.h"
 #include "DogStore.h"
 
@@ -23,6 +24,9 @@ constexpr const char* TAG = "DOG";
 PageCreditTracker gTracker;
 LootOutcome gLoot;
 bool gLootPending = false;
+constexpr uint8_t kSaveEveryPages = 20;
+uint8_t gUnsavedPages = 0;
+volatile bool gSaveDue = false;
 MemorialRecord gDeath{};
 bool gDeathPending = false;
 
@@ -93,7 +97,21 @@ void notePageShown(const std::string& bookPath, const uint32_t position) {
   if (!enabled()) return;
   DogState& s = DOG_STORE.state();
   const bool credited = dog::notePageShown(s, gTracker, hashPath(bookPath), position, millis(), localClock());
-  if (credited) DOG_STORE.markDirty();
+  if (credited) {
+    DOG_STORE.markDirty();
+    if (++gUnsavedPages >= kSaveEveryPages) gSaveDue = true;
+  }
+}
+
+void saveIfDue() {
+  if (!gSaveDue) return;
+  // Pages are credited on the render task: hold its lock so the save never
+  // copies a half-updated state. Busy rendering: try again next loop.
+  RenderLock lock(RenderLock::Mode::Try);
+  if (!lock.ownsLock()) return;
+  gSaveDue = false;
+  gUnsavedPages = 0;
+  flush();
 }
 
 void bookCompleted(const std::string& bookPath) {
@@ -112,6 +130,7 @@ void bookCompleted(const std::string& bookPath) {
 void readerClosed() { gTracker.reset(); }
 
 void flush() {
+  gUnsavedPages = 0;
   if (!DOG_STORE.saveIfDirty()) LOG_ERR(TAG, "Deferred dog save failed");
 }
 

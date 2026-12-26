@@ -21,7 +21,7 @@ night_drain_divisor: 4        # asleep, everything drains this many times slower
 pages_per_biscuit: 1          # new pages read for each biscuit.
 biscuits_per_finished_book: 0 # bonus biscuits the first time each book is finished.
 wallet_cap: 250               # most biscuits you can hold.
-page_dwell_seconds: 3         # seconds a page must stay on screen to count.
+page_dwell_seconds: 0         # seconds a page must stay on screen to count (0 = every forward turn pays).
 
 # --- Care ------------------------------------------------------------------------------
 feed_cost: 8
