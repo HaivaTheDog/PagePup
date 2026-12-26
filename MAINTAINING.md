@@ -85,7 +85,14 @@ Expect a handful of clashes, mostly where the pet plugs in: the Home screen card
 `gen_pagepup_tuning.py` pre-script and the update address in
 `src/network/OtaUpdater.cpp`), `CHANGELOG.md` and generated icon headers.
 Then check: the pet tests, `pio run -e simulator-X3`, the X3 build, and a few
-days on a real reader. Merge into `main`, set `.github/crossink-version` to the
+days on a real reader. CrossInk updates often touch the reader, so also run the
+biscuit check, which reads real pages in the simulator and fails unless they
+pay (6 paid pages expected):
+
+```sh
+SDL_VIDEODRIVER=dummy CROSSINK_SIMULATOR_SMOKE_TEST=1 CROSSINK_SIMULATOR_SMOKE_DOG_READING=1 \
+  CROSSINK_SIMULATOR_SMOKE_BOOK=/books/font-prewarm-benchmark.epub .pio/build/simulator-X3/program
+``` Merge into `main`, set `.github/crossink-version` to the
 new tag, and run **Release PagePup** with "minor" and a note like "Now with
 CrossInk 2.1.0".
 

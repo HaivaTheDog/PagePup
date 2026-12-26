@@ -18,6 +18,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <thread>
 #include <cstdlib>
 #include <exception>
 #include <filesystem>
@@ -3450,6 +3451,9 @@ class SimulatorSmokeTest {
     AssertAboutTopIndex,
     WaitForNavigationHold,
     AssertActivity,
+    DogReadingSetup,
+    DogDwell,
+    DogReadingCheck,
     Render
   };
 
@@ -11851,10 +11855,57 @@ class SimulatorSmokeTest {
 #endif
   }
 
+  // CROSSINK_SIMULATOR_SMOKE_DOG_READING: read real pages with a pet and check
+  // each new page pays one biscuit, including a page whose menu was opened and
+  // closed just before the turn (a redraw of the same page).
+  void buildDogReadingScript() {
+    inputScript.push_back({ScriptActionType::DogReadingSetup, MappedInputManager::Button::Back, nullptr, 0, 0, 0});
+    inputScript.push_back(render("Dog reading: first page", 6));
+    for (int page = 0; page < 4; ++page) {
+      inputScript.push_back({ScriptActionType::DogDwell, MappedInputManager::Button::Back, nullptr, 0, 3300, 0});
+      addTap(MappedInputManager::Button::Right);
+      inputScript.push_back(render("Dog reading: page turned", 6));
+    }
+    // Most of the dwell, then the reader menu opens and closes (redrawing the
+    // page), then the turn comes soon after: the page must still pay.
+    inputScript.push_back({ScriptActionType::DogDwell, MappedInputManager::Button::Back, nullptr, 0, 3300, 0});
+    addTap(MappedInputManager::Button::Confirm);
+    inputScript.push_back(render("Dog reading: menu open", 6));
+    addTap(MappedInputManager::Button::Back);
+    inputScript.push_back(render("Dog reading: menu closed", 6));
+    inputScript.push_back(assertActivity("EpubReader"));
+    inputScript.push_back({ScriptActionType::DogDwell, MappedInputManager::Button::Back, nullptr, 0, 300, 0});
+    addTap(MappedInputManager::Button::Right);
+    inputScript.push_back(render("Dog reading: turned after the menu", 6));
+    // Too fast: a page shown under 3 seconds earns nothing.
+    addTap(MappedInputManager::Button::Right);
+    inputScript.push_back(render("Dog reading: quick flip", 6));
+    // Back to the page flipped past, read it properly: it pays now (6 pages).
+    inputScript.push_back({ScriptActionType::DogDwell, MappedInputManager::Button::Back, nullptr, 0, 3300, 0});
+    addTap(MappedInputManager::Button::Left);
+    inputScript.push_back(render("Dog reading: back a page", 6));
+    inputScript.push_back({ScriptActionType::DogDwell, MappedInputManager::Button::Back, nullptr, 0, 3300, 0});
+    addTap(MappedInputManager::Button::Right);
+    inputScript.push_back(render("Dog reading: flipped page read properly", 6));
+    // Back two pages to ones already paid and forward again: re-reading earns nothing.
+    addTap(MappedInputManager::Button::Left);
+    inputScript.push_back(render("Dog reading: back again", 6));
+    addTap(MappedInputManager::Button::Left);
+    inputScript.push_back(render("Dog reading: back twice", 6));
+    inputScript.push_back({ScriptActionType::DogDwell, MappedInputManager::Button::Back, nullptr, 0, 3300, 0});
+    addTap(MappedInputManager::Button::Right);
+    inputScript.push_back(render("Dog reading: re-read page left", 6));
+    inputScript.push_back({ScriptActionType::DogReadingCheck, MappedInputManager::Button::Back, nullptr, 0, 6, 0});
+  }
+
   void buildReaderInputScript() {
     inputScript.clear();
     scriptIndex = 0;
     inputCompletionStep = SmokeStep::Done;
+    if (std::getenv("CROSSINK_SIMULATOR_SMOKE_DOG_READING")) {
+      buildDogReadingScript();
+      return;
+    }
 
     int currentFontIndex = SETTINGS.fontFamily;
     std::vector<uint8_t> currentFontSizes(std::begin(BUILTIN_READER_FONT_SIZES), std::end(BUILTIN_READER_FONT_SIZES));
@@ -12682,6 +12733,26 @@ class SimulatorSmokeTest {
             break;
         }
         break;
+      case ScriptActionType::DogReadingSetup: {
+        auto& s = DOG_STORE.state();
+        s = dog::DogState{};
+        dog::adopt(s, dog::Breed::Husky, 3, dog::app::now() ? dog::app::now() : 1000);
+        LOG_INF("SMOKE", "Dog reading: adopted a pet, pages=%u biscuits=%u", unsigned(s.totalPages),
+                unsigned(s.biscuits));
+        break;
+      }
+      case ScriptActionType::DogDwell:
+        std::this_thread::sleep_for(std::chrono::milliseconds(action.x));
+        break;
+      case ScriptActionType::DogReadingCheck: {
+        const auto& s = DOG_STORE.state();
+        LOG_INF("SMOKE", "Dog reading: pages=%u biscuits=%u (expected %d)", unsigned(s.totalPages),
+                unsigned(s.biscuits), action.x);
+        if (s.totalPages != static_cast<uint32_t>(action.x) || s.biscuits != action.x)
+          fail("Dog reading: expected %d paid pages, got %u pages and %u biscuits", action.x, unsigned(s.totalPages),
+               unsigned(s.biscuits));
+        break;
+      }
       case ScriptActionType::OpenSmokeBook: {
         const char* bookPath = std::getenv("CROSSINK_SIMULATOR_SMOKE_BOOK");
         if (bookPath == nullptr || bookPath[0] == '\0') fail("Smoke test book path is missing");
